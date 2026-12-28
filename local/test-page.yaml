@@ -1,0 +1,75 @@
+# A tiny web page that proves the path from this machine, through the Gateway, to a pod.
+# scripts/local_check.sh creates it and removes it again.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: test-page
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-page
+  namespace: test-page
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: test-page
+  template:
+    metadata:
+      labels:
+        app: test-page
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: whoami
+          image: docker.io/traefik/whoami:v1.11.0
+          args: [--port=8080, --name=schwab-test-page]
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-page
+  namespace: test-page
+spec:
+  selector:
+    app: test-page
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: test-page
+  namespace: test-page
+spec:
+  parentRefs:
+    - name: local-gateway
+      namespace: gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /test-page
+      backendRefs:
+        - name: test-page
+          port: 80

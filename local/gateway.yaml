@@ -1,0 +1,21 @@
+# The local entry point. It plays the part of the global load balancer in GCP.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: local-gateway
+  namespace: gateway
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: http
+      protocol: HTTP
+      # Traefik listens on 8000 inside the cluster, and its Service maps port 80 to it.
+      port: 8000
+      allowedRoutes:
+        namespaces:
+          from: All

@@ -1,0 +1,38 @@
+# The local test cluster: one k3s server and one agent, run by k3d in rootless podman.
+# It exists to catch application and chart mistakes before anything is deployed to GCP.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: schwab-test
+servers: 1
+agents: 1
+image: docker.io/rancher/k3s:v1.35.5-k3s1
+kubeAPI:
+  # Only this machine can reach the Kubernetes API.
+  hostIP: "127.0.0.1"
+ports:
+  # Port 8082 on this machine reaches Traefik's web port. It is not open to the network.
+  - port: 127.0.0.1:8082:80
+    nodeFilters:
+      - loadbalancer
+volumes:
+  # k3s applies every manifest in this folder at startup, so Traefik starts with the
+  # Gateway API already on instead of being reconfigured later.
+  - volume: ${REPOSITORY_ROOT}/local/traefik-config.yaml:/var/lib/rancher/k3s/server/manifests/traefik-gateway-config.yaml
+    nodeFilters:
+      - server:*
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+  k3s:
+    extraArgs:
+      # The kubelet cannot start in a rootless container without this setting.
+      - arg: --kubelet-arg=feature-gates=KubeletInUserNamespace=true
+        nodeFilters:
+          - server:*
+          - agent:*
+  kubeconfig:
+    # Leave the user's own kubectl settings alone. scripts/local_up.sh writes a separate file.
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false

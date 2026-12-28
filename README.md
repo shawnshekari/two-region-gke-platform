@@ -4,8 +4,8 @@ Two web applications run on two GKE clusters in two regions, behind one global H
 balancer. Logs go to BigQuery, dashboards are in Grafana Cloud, and Terraform builds all
 of it. The original brief is in [ASSIGNMENT.md](ASSIGNMENT.md).
 
-> **Status: in progress.** The design is written and the local test cluster has been
-> proven. The applications, the Terraform and the evidence do not exist yet.
+> **Status: in progress.** The design is written and the local test cluster works. The
+> applications, the Terraform and the evidence do not exist yet.
 
 ## Leadership summary
 

@@ -7,7 +7,8 @@ How to read this file: **DECIDED** items are settled. **OPEN** items need Shawn'
 call before any code depends on them. When an OPEN item is decided, move it into DECIDED
 with a date.
 
-**Status: approved by Shawn on 2026-12-28. Phase 1 is in progress.**
+**Status: approved by Shawn on 2026-12-28. Phase 1 passed its check the same day and is
+waiting for review. Phase 2 has not started.**
 
 ## What we are submitting
 

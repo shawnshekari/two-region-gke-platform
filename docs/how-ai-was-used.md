@@ -57,6 +57,7 @@ These problems were in the first AI-written plan and were fixed before any code 
 | Phase | What AI produced | What a person or a review had to correct |
 |---|---|---|
 | Planning | Both versions of the plan, and the draft documents | See the two sections above |
+| 1. Local test cluster | The cluster configuration, the scripts and their checks | The build session's tests passed: two full rebuilds, and three deliberate faults that the scripts had to catch. A change meant to make startup faster made no measurable difference (54 seconds before and after). The independent review has not been done yet. |
 
 ## What we learned
 

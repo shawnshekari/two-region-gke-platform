@@ -1,0 +1,18 @@
+# Changes the settings of the Traefik that ships with k3s, so that it serves the
+# Kubernetes Gateway API. GKE uses the same API, so routes are written once.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    providers:
+      kubernetesGateway:
+        enabled: true
+      # The older Ingress API is not used in this project.
+      kubernetesIngress:
+        enabled: false
+    # local/gateway.yaml creates the Gateway, so the chart's own example is not needed.
+    gateway:
+      enabled: false
