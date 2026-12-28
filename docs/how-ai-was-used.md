@@ -1,0 +1,64 @@
+# How AI was used
+
+AI agents did most of the drafting on this project. Shawn set the goals, made the decisions
+and is responsible for the result. This page records how that worked, including what went
+wrong. It is updated at the end of every phase.
+
+## Who did what
+
+| Who | Role |
+|---|---|
+| Shawn | Requirements, scope, budget, design decisions and final approval |
+| OpenCode, with a Qwen4-35B-A3B model running on Shawn's own hardware | First plan and local cluster tests |
+| Claude Code with Claude Opus 5.6, from Anthropic | Review of the plan against the assignment, the rewritten plan, and the build |
+
+## How the work is controlled
+
+- **The plan comes first.** No application code was written until the plan had been reviewed.
+- **Work is reviewed with fresh eyes.** Claude Code reviewed the plan that the local model
+  wrote. Now that Claude Code is also the builder, each phase is reviewed in a new session
+  that has not seen the build conversation, and then by Shawn.
+- **Every phase ends with a check that can fail,** such as a test or a command with a known
+  result. An AI saying that something works is not accepted as proof.
+- **People approve anything that costs money or is hard to undo.** Agents may not create or
+  destroy cloud resources, or push code, without approval.
+- **Claims need evidence.** Estimates are labelled as estimates until they are measured.
+
+## What the plan review caught
+
+These problems were in the first AI-written plan and were fixed before any code existed.
+
+| Problem | Why it mattered |
+|---|---|
+| Every `events-api` pod had its own database | Two pods could give different answers, and a restart would lose data |
+| The working system would have been local clusters, with GKE only described | It did not meet the first item in the assignment |
+| The design used ingress-nginx | It was retired in March 2026 and gets no security fixes |
+| Log queries were written for a homemade table layout | They would not have worked on the logs that GKE exports |
+| The cluster command used an option that the installed k3d version does not have | The first build phase would have failed |
+
+## Where human judgement changed the result
+
+- Shawn moved the build from the small local model to a stronger one after the plan review,
+  because mistakes in the Terraform and cluster networking would be slow and costly to find.
+- Shawn made it clear that the local cluster was only for testing, which made GCP the
+  deliverable.
+- Shawn corrected the reviewer's assumption that something had to be running in GCP during
+  grading. That removed the hosting cost.
+- Shawn asked for blue/green releases, which neither AI had proposed.
+- Shawn asked whether access control was covered. The reviewed plan named four roles but did
+  not say what each one could do, and it left `events-api` open to anyone.
+- Shawn required every feature to be visible in the observability. A check then found that
+  failover, releases, database health and refused requests were not.
+- Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
+  what two small services need.
+
+## Record for each phase
+
+| Phase | What AI produced | What a person or a review had to correct |
+|---|---|---|
+| Planning | Both versions of the plan, and the draft documents | See the two sections above |
+
+## What we learned
+
+To be written at the end: where AI saved time, where it cost time, and what a team should
+put in place before working this way.

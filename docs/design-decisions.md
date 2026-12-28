@@ -1,0 +1,102 @@
+# Design decisions
+
+This document explains why the system looks the way it does.
+
+## The rule for tradeoffs
+
+We optimise for reliability first, serviceability second and speed third. When two options
+conflict, the more reliable one wins.
+
+## Main decisions
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Two GKE Standard clusters in two regions | Autopilot; one regional cluster | Standard shows the node pool design that the assignment describes, and two regions survive the loss of a cluster. Autopilot would mean less work for the operations team and is worth revisiting. |
+| Multi-cluster Gateway | Multi Cluster Ingress; ingress-nginx | It gives one global address with automatic failover and uses the standard Gateway API. ingress-nginx was retired in March 2026 and no longer receives security fixes. |
+| One shared Cloud SQL database | A database per cluster; storage inside each pod | Every pod must give the same answer. Separate copies would disagree with each other and lose data on a restart. |
+| Private nodes with Cloud NAT | Nodes with public IP addresses | Nodes that cannot be reached from the internet are the right default for a financial firm, and worth the cost of NAT. |
+| A Cloud Logging sink to BigQuery | A custom log loading script | It is the managed route, has no code to maintain, and also covers cluster and load balancer logs. |
+| Grafana Cloud | Grafana inside a cluster | The dashboard stays available when a cluster is down, which is when it is needed most. |
+| Secret Manager and Workload Identity | Kubernetes Secrets and exported keys | No long-lived Google Cloud keys are stored in the clusters. |
+| Four roles with least access, enforced in Google Cloud and Kubernetes | Broad project roles such as Editor | People can do their own job and no more, so one mistake or one stolen account does less damage. |
+| Blue/green releases with a gradual traffic shift | Rolling updates only | A bad version can be undone in one step, because the old version is still running. The cost is extra capacity during a release, and both versions must work with the same database schema. |
+| Two Terraform stacks | One stack | The clusters can be destroyed without losing the logs, images and dashboards. |
+
+## Why two regions and not three
+
+The assignment asks for two clusters, and a third region would not improve the slowest
+recovery. The database would still have one main copy, and a person would still have to
+promote another copy if that region failed. We would pay for about 50% more cluster
+capacity and have more to operate.
+
+We would add a third region if one of these became true:
+
+- **The business needs automatic regional failover with no data loss.** Databases that
+  offer this, such as multi-region Spanner, need a third location so that a majority can
+  agree on which data is correct. We would change the database first, because that is the
+  real limit.
+- **The service must survive a second failure,** such as losing one region while another is
+  down for maintenance.
+- **The service is large enough for it to save money.** With two regions, each must be able
+  to carry all the traffic, so we pay for 200% of what we need. With three, each must carry
+  half, so we pay for 150%.
+- **Customers are far away,** or rules require data to stay in a certain place.
+
+The Terraform takes its regions from a list, so adding one is mostly a settings change.
+
+## What was left out, and when we would add it
+
+| Feature | Why it is not built | When we would add it |
+|---|---|---|
+| Shared VPC | Optional in the assignment, and it needs an organisation with several projects | When a central network team owns the network |
+| Anthos Service Mesh | Optional, and heavy for two services | When many services need mutual TLS or traffic splitting |
+
+## Practices we would add as the service grows
+
+These are deliberately not built. For two small services they would add more to maintain
+than they return today. Each one has a point at which it becomes worthwhile.
+
+| Practice | What it gives us | When we would add it |
+|---|---|---|
+| CI pipeline with tests, Terraform validation, security scans and keyless sign-in to Google Cloud | Every change is checked the same way, and no cloud keys are stored | First, as soon as more than one person commits code |
+| Cost labels by team and service | Cost per service or per million requests, and not only one total bill | Before the first monthly cost review |
+| Replicas spread across zones, with strict time and retry limits on every call | Losing a zone or having one slow service does not spread | With the move to regional clusters |
+| Company-wide guardrails, such as blocking public IP addresses and exported keys | Unsafe settings are blocked rather than found later | When the project joins the company's Google Cloud organisation |
+| VPC Service Controls | It is harder to copy data out of BigQuery or Cloud Storage, even with stolen credentials | Before any customer data is stored |
+| Audit logs of who read which data | Evidence for investigations and auditors | Before any customer data is stored |
+| Log retention rules, and keeping customer data out of logs | Lower cost and less exposure | Before any customer data is stored |
+
+We also considered some popular tools and decided against them. A GitOps tool such as Argo
+CD is useful with many services and teams. Chaos testing tools are useful once manual
+failure drills stop finding problems. A second cloud provider would roughly double the
+operating work, and two regions already meet the recovery targets.
+
+## Access practices that depend on people
+
+The four roles are enforced by the platform. These three controls also need a team and a
+process, so they are described here and not built.
+
+- **Temporary emergency access.** Nobody holds full administrator rights day to day. In an
+  incident, an engineer requests them with a reason, they expire after a short time, and
+  every action is logged and reviewed afterwards.
+- **Regular access reviews.** Each quarter, team leads confirm that every person still needs
+  the access they have. Access is removed as soon as someone changes role or leaves.
+- **Nobody approves their own release.** The person who wrote a change cannot be the only one
+  who approves it. The pipeline enforces this, and the audit log shows who approved what.
+
+A production version of `events-api` would also replace the shared API key with user sign-in,
+so that each action can be traced to a person.
+
+## Settings that differ in production
+
+The Terraform supports both. The test deployment uses the smaller option to limit cost,
+except that the database options are turned on for the recovery tests.
+
+| Setting | Test deployment | Production |
+|---|---|---|
+| GKE clusters | Zonal | Regional |
+| Cloud SQL | One instance with backups, or the production option for the recovery tests | Regional high availability with a cross-region replica |
+
+## Decisions made during the build
+
+Each new decision is added here with its date and reason.

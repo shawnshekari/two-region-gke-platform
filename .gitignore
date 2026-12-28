@@ -1,0 +1,40 @@
+# Terraform working files
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Saved Terraform plans can contain secrets
+*.tfplan
+
+# Keys and credentials
+*.pem
+*.key
+*-key.json
+*credentials*.json
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Local run artifacts
+logs/
+*.kubeconfig
+kubeconfig_*
+
+# Editors and OS noise
+.vscode/
+.idea/
+.DS_Store

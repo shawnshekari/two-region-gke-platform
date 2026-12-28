@@ -1,0 +1,83 @@
+# Troubleshooting log
+
+A running log of the real issues hit during the build. Each
+entry records the date, what broke, how it was diagnosed, the fix, and what it taught.
+The best issue gets written up as `docs/troubleshooting.md`, the grading deliverable,
+at the end.
+
+---
+
+## 2026-12-28 — k3d on rootless podman: the tools node cannot mount /var/run/docker.sock
+
+**What broke.** `k3d cluster create` failed at the first container with
+`make cli opts(): making volume mountpoint for volume /var/run/docker.sock: mkdir
+/var/run/docker.sock: permission denied`.
+
+**Diagnosis.** k3d bind-mounts the container-engine socket into every node it creates.
+On a rootless-podman-only machine that path does not exist, and `/var/run` is
+root-owned, so podman cannot create the mountpoint. The usual docker-era fix — a sudo
+symlink at `/var/run/docker.sock` — was unavailable because this machine's sudo asks
+for a password.
+
+**Fix.** k3d's own environment variables: set `DOCKER_SOCK` to the plain socket path
+(`/run/user/1000/podman/podman.sock`) alongside `DOCKER_HOST`
+(`unix:///run/user/1000/podman/podman.sock`). k3d then mounts the DOCKER_SOCK path
+instead of assuming docker's, and the tools node started.
+
+**Lesson.** On podman-only machines both socket variables are mandatory, not
+optional — k3d's docs file DOCKER_SOCK under "advanced podman" usage, where its
+failure mode makes it feel skippable. It is not.
+
+## 2026-12-28 — k3s fatals on rootless podman: "failed to find cpuset cgroup (v2)"
+
+**What broke.** With the socket fixed, the server container came up but k3s died at
+startup with `level=fatal msg="Error: failed to find cpuset cgroup (v2)"`, and k3d's
+entrypoint silently retried every three seconds forever. The node never became Ready
+and `k3d cluster create` looked hung.
+
+**Diagnosis.** This machine's user slice delegates only `cpu memory pids` — systemd
+does not hand the cpuset controller to user sessions by default — and k3s v1.35.5
+requires cpuset even inside rootless containers. The `KubeletInUserNamespace` feature
+gate does not cover this. The retry loop was the tell: a container that is `Up` but
+whose logs are a three-second error cycle is crash-looping internally, not starting.
+
+**Fix.** A one-time sudo drop-in delegating the controllers to the user slice
+(`Delegate=cpu cpuset memory pids io` in
+`/etc/systemd/system/user@.service.d/delegate.conf`), then `systemctl daemon-reload`
+and `systemctl restart user@1000.service`. The sudo commands were run by hand. The restart's blast radius was bigger than the
+warning implied: it takes the whole user slice down with it, desktop session
+included, so schedule it when a session restart is survivable. After the restart the
+slice reports `cpuset cpu io memory pids`, podman.socket came back on its own since
+it is enabled, no user units failed, and the cluster was recreated.
+
+**Lesson.** Rootless Kubernetes has a checklist — socket variables, the kubelet
+feature gate, cgroup delegation — and each failure mode is silent in a different way:
+one fails at container creation, the other at container startup inside a retry loop
+that reads like a hang.
+
+## 2026-12-28 — Two more phase-0 findings: a taken port and traefik's shadow
+
+**What broke.** After the cpuset fix, cluster creation still failed once with
+`rootlessport listen tcp 0.0.0.0:8080: bind: address already in use`, and then the
+ingress-nginx install timed out in Helm even though its controller pod was Running.
+
+**Diagnosis.** Two separate things. First, host ports 8080 and 8081 belonged to other
+long-running services on this machine, so the test's port had to move; 8082 was free. Second, k3s ships traefik as a LoadBalancer service, and its
+svclb daemonset claimed host ports 80 and 443 on both nodes at cluster start.
+ingress-nginx's svclb pods need those same ports and sat Pending forever, which is
+what Helm's `--wait` was really waiting on. The `404 page not found` that
+`localhost:8082` answered with was traefik's own — proof the port plumbing worked
+all along.
+
+**Fix.** Recreated the cluster on port 8082 and deleted traefik's Helm chart
+(`kubectl delete helmchart traefik -n kube-system`); the nginx svclb pods scheduled
+immediately, a Helm upgrade flipped the release to deployed, and a test app behind an
+nginx Ingress served its welcome page through `localhost:8082`.
+
+**Later decision.** ingress-nginx has since been dropped from the design, because it was
+retired in March 2026. The local cluster now uses the built-in traefik, which also removes
+this port conflict.
+
+**Lesson.** On k3s the built-in ingress is not inert — it competes for the same host
+ports as any ingress installed later, and a Pending daemonset hides behind a Running
+deployment pod. Check every layer of the request path, not just the one you installed.
