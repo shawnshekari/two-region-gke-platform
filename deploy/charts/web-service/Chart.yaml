@@ -1,0 +1,5 @@
+# One release slot of one application. Both services use this chart, so they are always
+# deployed in the same way.
+apiVersion: v2
+name: web-service
+version: 0.1.0

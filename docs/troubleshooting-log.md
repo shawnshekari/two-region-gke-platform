@@ -81,3 +81,40 @@ this port conflict.
 **Lesson.** On k3s the built-in ingress is not inert — it competes for the same host
 ports as any ingress installed later, and a Pending daemonset hides behind a Running
 deployment pod. Check every layer of the request path, not just the one you installed.
+
+## 2026-12-28 — Service connections that worked only some of the time
+
+**What broke.** On the first deployment, one of the two `events-api` pods never became
+ready. Its log said that it could not look up the name of the database. The other pod, with
+the same image and settings, worked. All the checks from phase 1 had passed.
+
+**Diagnosis.** The failing pod was on the same node as the cluster's name service. Tests
+ruled out two likely causes: connections between the nodes worked, and the failure also
+happened in a namespace without any network policies. A test query then showed the real
+cause. The pod sent its question to the service address, 10.43.0.10, but the answer came
+from 10.42.0.2, the address of the pod behind it, so Linux discarded the answer.
+
+Kubernetes rewrites service addresses in the node's firewall. When both pods are on the same
+node, the answer takes a direct path over the node's internal bridge and skips the firewall,
+so the address is never changed back. Linux normally prevents this with a setting called
+`bridge-nf-call-iptables`, which is not available inside a rootless container.
+
+This had a second effect that was more serious. Direct traffic between two pods on the same
+node skipped the firewall too, so the network policies were not enforced there.
+
+**What did not work.** Turning the same setting on for the single bridge was accepted by
+Linux but changed nothing. The k3s option for a custom network file, `--flannel-cni-conf`,
+was also accepted and ignored in version 1.35.5.
+
+**Fix.** Pods on the same node may no longer talk directly. The bridge isolates them, and the
+node's router answers for every pod address. All traffic now passes through the firewall,
+where both the address rewriting and the network policies work. The network file is placed
+where the container engine reads it first.
+
+**Proof.** All 12 of 12 connections now succeed from each node, and `quotes-api` is refused
+when it tries to reach the database. `make check` now tests service connections from every
+node, and `events-api` tests its own dependencies when it starts.
+
+**Lesson.** The phase 1 checks only tested the path from outside the cluster to a pod. They
+passed because nothing had yet connected from one pod to another. A check proves only the
+path that it uses, so each kind of connection needs its own.

@@ -7,8 +7,8 @@ How to read this file: **DECIDED** items are settled. **OPEN** items need Shawn'
 call before any code depends on them. When an OPEN item is decided, move it into DECIDED
 with a date.
 
-**Status: approved by Shawn on 2026-12-28. Phase 1 passed its check the same day and is
-waiting for review. Phase 2 has not started.**
+**Status: approved by Shawn on 2026-12-28. Phases 1 and 2 passed their checks the
+same day and are waiting for review. Phase 3 has not started.**
 
 ## What we are submitting
 
@@ -91,8 +91,8 @@ everything that costs money, and submit the repository.
 16. **Two regions, not three.** The regions are a list in the Terraform, so a third one is
     mostly a settings change. The reasoning is in `docs/design-decisions.md`.
 17. **Each cluster must be able to carry the full expected load alone.** Otherwise a
-    failover only moves the outage. Phase 2 sets the expected peak in requests per second,
-    and the failover test runs at that rate.
+    failover only moves the outage. The expected peak is 50 requests per second, and the
+    release and failover tests run at that rate.
 
 18. **Releases are blue/green**, with a gradual shift of traffic and an instant way back.
     See "Releases" below.
@@ -159,7 +159,10 @@ Profiler's documentation lists as supported.
   that Error Reporting groups them. Cloud Profiler is switched on by a setting.
 - The database password is read from a mounted file. Locally the file comes from a
   Kubernetes Secret, and in GCP it comes from Secret Manager.
-- Each service has a Helm chart with 2 to 4 replicas, CPU-based autoscaling, a pod
+- When a service starts, it tests each service that it depends on, step by step (name lookup,
+  connection, login), and logs every result in plain words. A failure is reported but does not
+  stop the process, because the readiness check already keeps the pod out of service.
+- Both services use one Helm chart with 2 to 4 replicas, CPU-based autoscaling, a pod
   disruption budget, resource requests and limits, and a non-root user.
 
 **The test that protects item 6:** with several replicas running, write events through
@@ -210,7 +213,7 @@ serves customers while the other is idle or holds the next version.
 4. **Shift traffic** from 10% to 50% to 100% by changing the route weights, and check the
    error rate at each step.
 5. **Keep the old slot running for 30 minutes.** `scripts/rollback.sh` returns all traffic
-   to it with one change. After that, the old slot is scaled to zero.
+   to it with one change. After that, `scripts/remove_old_version.sh` removes it.
 
 Two rules make the rollback safe:
 - **Both versions must work with the same database schema.** Add new columns first, and
@@ -498,9 +501,13 @@ Save everything in `docs/evidence/` with the date and the command that produced 
 ├── README.md                (leadership summary, diagram, links to evidence)
 ├── Makefile
 ├── apps/
-│   ├── quotes-api/          (source, tests, Dockerfile, Helm chart)
-│   └── events-api/
-├── deploy/                  (Gateway, routes and policies for GCP)
+│   ├── Dockerfile           (builds both services)
+│   ├── service-common/      (logging, health, tracing and startup checks)
+│   ├── quotes-api/          (source and tests)
+│   └── events-api/          (source, tests and database schema)
+├── deploy/
+│   ├── charts/              (web-service for both applications, and traffic)
+│   └── values/              (settings of each application)
 ├── local/                   (the local test cluster)
 ├── terraform/
 │   ├── modules/

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Releases a new version of one application with no downtime (blue/green).
+#
+# The new version is installed next to the running one, one cluster at a time, and is tested
+# before any customer sees it. Traffic then moves over in steps. If a step shows errors, all
+# traffic goes back to the old version and the script fails.
+#
+# Usage: scripts/release.sh APPLICATION VERSION [--skip-checks] [-- HELM ARGUMENTS]
+# --skip-checks is only for the failure drill, which releases a bad version on purpose.
+source "$(dirname "${BASH_SOURCE[0]}")/apps_common.sh"
+
+[[ $# -ge 2 ]] || fail "Usage: $0 APPLICATION VERSION [--skip-checks] [-- HELM ARGUMENTS]"
+readonly APPLICATION="$1" VERSION="$2"
+shift 2
+SKIP_CHECKS=false
+if [[ "${1:-}" == "--skip-checks" ]]; then
+  SKIP_CHECKS=true
+  shift
+fi
+[[ "${1:-}" == "--" ]] && shift
+readonly HELM_ARGUMENTS=("$@")
+readonly TRAFFIC_STEPS=(10 50 100)
+readonly REQUESTS_PER_CHECK=60
+# How long the load balancer needs before a new weight is in use everywhere.
+readonly SETTLE_SECONDS="${SETTLE_SECONDS:-3}"
+
+require_valid_application "${APPLICATION}"
+require_valid_version "${VERSION}"
+require_commands kubectl helm jq curl
+
+LIVE_SLOT="$(traffic_setting "${APPLICATION}" live)"
+NEW_SLOT="$(other_slot "${LIVE_SLOT}")"
+readonly LIVE_SLOT NEW_SLOT
+
+# Sends requests and fails if any has a server error or a wrong answer.
+# Arguments: a description, and optionally extra curl arguments.
+check_answers() {
+  local description="$1" answers failures
+  shift
+  answers="$(for _ in $(seq 1 "${REQUESTS_PER_CHECK}"); do
+    curl "${PROBE_ARGUMENTS[@]}" "$@" "${PROBE_URL}" || true
+  done)"
+  failures="$(grep --count --invert-match '^200 ' <<<"${answers}" || true)"
+  if [[ "${failures}" -gt 0 ]]; then
+    log_error "${description}: ${failures} of ${REQUESTS_PER_CHECK} requests failed."
+    return 1
+  fi
+  log_info "${description}: ${REQUESTS_PER_CHECK} requests, no failures," \
+    "$(grep --count " ${NEW_SLOT} " <<<"${answers}" || true) answered by the new version."
+}
+
+install_new_version() {
+  # An old candidate must stop being reachable before it is replaced.
+  change_traffic_everywhere "${APPLICATION}" "candidateWeight=0" "candidate="
+  local context live_pods
+  for context in "${CONTEXTS[@]}"; do
+    live_pods="$(ready_pod_count "${context}" "${APPLICATION}" "${LIVE_SLOT}")"
+    [[ "${live_pods}" -ge 1 ]] || fail "The live slot has no ready pods in ${context}."
+    # The new slot has to carry the same traffic, so it starts with the same number of pods.
+    local wanted_pods=$((live_pods > 2 ? live_pods : 2))
+    log_info "Installing ${VERSION} in the ${NEW_SLOT} slot of ${context} with ${wanted_pods} pods."
+    install_slot "${context}" "${APPLICATION}" "${NEW_SLOT}" "${VERSION}" "${wanted_pods}" \
+      ${HELM_ARGUMENTS[@]+"${HELM_ARGUMENTS[@]}"}
+  done
+}
+
+check_before_release() {
+  change_traffic_everywhere "${APPLICATION}" "candidate=${NEW_SLOT}"
+  sleep "${SETTLE_SECONDS}"
+  check_answers "Preview of ${VERSION}" --header "X-Release-Preview: true" ||
+    fail "The new version failed its preview. Customers were not affected."
+}
+
+shift_traffic() {
+  local weight
+  for weight in "${TRAFFIC_STEPS[@]}"; do
+    change_traffic_everywhere "${APPLICATION}" "candidateWeight=${weight}"
+    sleep "${SETTLE_SECONDS}"
+    if ! "${SKIP_CHECKS}" && ! check_answers "${weight}% of traffic on ${VERSION}"; then
+      change_traffic_everywhere "${APPLICATION}" "candidateWeight=0"
+      fail "All traffic is back on the old version."
+    fi
+  done
+}
+
+finish_release() {
+  local context
+  # Calls inside each cluster move last, one cluster at a time.
+  for context in "${CONTEXTS[@]}"; do
+    change_traffic "${context}" "${APPLICATION}" "internalSlot=${NEW_SLOT}" \
+      "live=${NEW_SLOT}" "candidate=${LIVE_SLOT}" "candidateWeight=0"
+  done
+  log_info "${APPLICATION} ${VERSION} is live in the ${NEW_SLOT} slot."
+  log_info "To undo it, run: scripts/rollback.sh ${APPLICATION}"
+  log_info "After 30 minutes, run: scripts/remove_old_version.sh ${APPLICATION}"
+}
+
+prepare_probe "${APPLICATION}"
+install_new_version
+if "${SKIP_CHECKS}"; then
+  log_warning "The checks are switched off. This is only for the failure drill."
+  change_traffic_everywhere "${APPLICATION}" "candidate=${NEW_SLOT}"
+else
+  check_before_release
+fi
+shift_traffic
+finish_release

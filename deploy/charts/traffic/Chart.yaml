@@ -1,0 +1,6 @@
+# Decides where traffic goes: which release slot serves customers, and which parts of the
+# system may talk to each other. It is separate from the applications, so that a release or a
+# rollback only changes this small chart.
+apiVersion: v2
+name: traffic
+version: 0.1.0

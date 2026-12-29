@@ -1,0 +1,11 @@
+# A stable address for this slot. The routes in the traffic chart point at it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "web-service.name" . }}
+spec:
+  selector: {{- include "web-service.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

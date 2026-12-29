@@ -1,0 +1,38 @@
+# Defaults for every service. deploy/values/ has the settings of each application, and
+# local/values/ has the settings of the local test cluster.
+
+# These have no default, so that a missing one stops the installation.
+applicationName: ""
+releaseSlot: ""
+version: ""
+clusterName: ""
+image:
+  repository: ""
+  pullPolicy: IfNotPresent
+
+# Environment variables for the service.
+settings: {}
+
+# Files from Kubernetes Secrets, mounted in /run/secrets/app.
+# Each entry needs: secretName, key, fileName.
+secretFiles: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    # There is no CPU limit, because it would slow a pod down before autoscaling can react.
+    memory: 384Mi
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 4
+  targetCpuPercent: 60
+
+# A job that prepares the database before a new version starts.
+migrations:
+  enabled: false
+  command: []
+  settings: {}
+  secretFiles: []

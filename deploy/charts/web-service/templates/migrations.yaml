@@ -1,0 +1,44 @@
+{{- if .Values.migrations.enabled }}
+# Prepares the database before the new version starts. If it fails, the release stops and the
+# running version is not affected.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "web-service.name" . }}-migrations
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 120
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.applicationName }}-migrations
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ .Values.applicationName }}-migrations
+      automountServiceAccountToken: false
+      securityContext: {{- include "web-service.podSecurity" . | nindent 8 }}
+      containers:
+        - name: migrations
+          image: {{ include "web-service.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: {{- toYaml .Values.migrations.command | nindent 12 }}
+          env:
+            {{- include "web-service.identity" . | nindent 12 }}
+            {{- range $name, $value := .Values.migrations.settings }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          securityContext: {{- include "web-service.containerSecurity" . | nindent 12 }}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets/app
+              readOnly: true
+      volumes:
+        {{- include "web-service.secretVolume" .Values.migrations.secretFiles | nindent 8 }}
+{{- end }}

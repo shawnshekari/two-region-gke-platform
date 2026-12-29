@@ -23,10 +23,14 @@ API that is used on GKE.
 | Command | What it does |
 |---|---|
 | `make up` | Creates the cluster, the Gateway and Postgres. Running it again keeps the cluster. |
-| `make check` | Proves that the nodes, metrics, Gateway path and database work |
+| `make check` | Proves that the nodes, metrics, Gateway path, database and service connections work |
+| `make test` | Checks the code style and runs the application tests |
+| `make deploy` | Builds both applications and installs them |
+| `make check-apps` | Proves the access rules, shared data and autoscaling |
+| `make check-release VERSION=1.1.0` | Releases and rolls back both applications under steady traffic |
 | `make down` | Deletes the cluster and all of its data |
 
-You need podman, k3d, kubectl, jq, curl and openssl. The scripts stop with a clear message
+You need podman, k3d, kubectl, Helm, jq, curl, openssl, Python 3 and uv. The scripts stop with a clear message
 if something is missing or if port 8082 is already in use.
 
 The cluster has its own kubectl settings file, `local/schwab-test.kubeconfig`. Your normal
@@ -45,8 +49,7 @@ accident. The database password is random and is created with each new cluster.
 
 ## Settings that rootless podman needs
 
-The scripts apply the second and third settings for you. The first and fourth are one-time
-steps on a new machine.
+The first and fourth are one-time steps on a new machine. The scripts take care of the rest.
 
 1. **The podman socket.** Run `systemctl --user enable --now podman.socket`.
 2. **`DOCKER_HOST` and `DOCKER_SOCK`.** Both must point at podman's socket. Without the
@@ -58,3 +61,8 @@ steps on a new machine.
    the user session. The fix is a file at `/etc/systemd/system/user@.service.d/delegate.conf`
    with a `[Service]` section containing `Delegate=cpu cpuset memory pids io`. Restarting
    the user service to apply it also ends the desktop session.
+5. **Traffic between pods on one node.** In a rootless container, Linux does not apply its
+   firewall rules to pods that talk directly over the node's internal bridge. Service
+   addresses fail some of the time, and network policies are not enforced. The files
+   `local/node-network.sh` and `local/pod-network.conflist` send this traffic through the
+   node's router instead, where both work.

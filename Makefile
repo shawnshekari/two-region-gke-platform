@@ -1,15 +1,34 @@
-# Short commands for the local test cluster. The work itself is done in scripts/.
+# Short commands for local work. The work itself is done in scripts/.
 .DEFAULT_GOAL := help
-.PHONY: help up down check
+VERSION ?= 1.0.0
+.PHONY: help up check test images deploy check-apps check-release down
 
 help: ## Show the available commands
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-8s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 up: ## Create the local test cluster
 	@./scripts/local_up.sh
 
 check: ## Prove that the local test cluster works
 	@./scripts/local_check.sh
+
+test: ## Check the code style and run the application tests
+	@./scripts/test_apps.sh
+
+images: ## Build both images and load them into the test cluster (VERSION=1.0.0)
+	@./scripts/build_images.sh $(VERSION)
+
+deploy: images ## Build and install both applications (VERSION=1.0.0)
+	@./scripts/deploy_apps.sh $(VERSION)
+
+check-apps: ## Prove access rules, shared data and autoscaling
+	@./scripts/check_access.sh
+	@./scripts/check_shared_data.sh
+	@./scripts/check_autoscaling.sh
+
+check-release: ## Prove releases and rollbacks under traffic (VERSION=1.1.0)
+	@./scripts/build_images.sh $(VERSION)
+	@./scripts/check_release.sh $(VERSION)
 
 down: ## Delete the local test cluster and its data
 	@./scripts/local_down.sh

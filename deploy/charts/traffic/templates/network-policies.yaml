@@ -1,0 +1,103 @@
+# Nothing may talk to anything unless a policy below allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-everything-by-default
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Every pod needs to look up names.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# The load balancer and its health checks may reach both applications.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-load-balancer
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [quotes-api, events-api]}
+  policyTypes: [Ingress]
+  ingress:
+    - from: {{- required "loadBalancerSources is required" .Values.loadBalancerSources | toYaml | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# events-api may call quotes-api. Both ends of the connection have to allow it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-events-to-quotes
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: quotes-api}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: events-api}
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-events-to-quotes-outgoing
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: events-api}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: quotes-api}
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+# Only events-api and its schema job may reach the database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-events-to-database
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [events-api, events-api-migrations]}
+  policyTypes: [Egress]
+  egress:
+    - to: {{- required "databaseDestinations is required" .Values.databaseDestinations | toYaml | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 5432}
+{{- if .Values.allowGoogleApis }}
+---
+# Traces, profiles and secrets are sent to and read from Google's APIs. The metadata server
+# gives each pod its short-lived Google credentials.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-google-apis
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - {protocol: TCP, port: 443}
+    - to:
+        - ipBlock: {cidr: 169.254.169.254/32}
+        - ipBlock: {cidr: 169.254.169.252/32}
+{{- end }}

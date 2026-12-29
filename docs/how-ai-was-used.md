@@ -49,6 +49,11 @@ These problems were in the first AI-written plan and were fixed before any code 
   not say what each one could do, and it left `events-api` open to anyone.
 - Shawn required every feature to be visible in the observability. A check then found that
   failover, releases, database health and refused requests were not.
+- Shawn asked for services to test their connections when they start, with clear logs. On its
+  first run, this showed that new pods are blocked for a moment while their network rules load.
+- Shawn then asked whether the deployment had to wait for those rules. The applications already
+  did, but the job that prepares the database did not. It had been refused three times and had
+  passed on its last allowed attempt.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 
@@ -58,6 +63,7 @@ These problems were in the first AI-written plan and were fixed before any code 
 |---|---|---|
 | Planning | Both versions of the plan, and the draft documents | See the two sections above |
 | 1. Local test cluster | The cluster configuration, the scripts and their checks | The build session's tests passed: two full rebuilds, and three deliberate faults that the scripts had to catch. A change meant to make startup faster made no measurable difference (54 seconds before and after). The independent review has not been done yet. |
+| 2. Applications | Both services, 60 tests, the Helm charts, and the release and rollback scripts | The tests found that the application's database account was not allowed to connect. The first deployment showed that phase 1 had missed a network fault: some connections failed, and network policies were not always enforced. The database job nearly failed a release because it did not wait for its network rules. All three were AI mistakes or gaps, and all are fixed and tested. The independent review has not been done yet. |
 
 ## What we learned
 

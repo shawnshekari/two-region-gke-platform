@@ -1,0 +1,27 @@
+# The release and rollback scripts change live, candidate, candidateWeight and internalSlot.
+applications:
+  quotes-api:
+    pathPrefix: /quote
+    live: blue
+    # The other slot, when it is installed. It receives candidateWeight percent of requests.
+    candidate: ""
+    candidateWeight: 0
+    # Where calls from inside the cluster go.
+    internalSlot: blue
+  events-api:
+    pathPrefix: /events
+    live: blue
+    candidate: ""
+    candidateWeight: 0
+    internalSlot: blue
+
+gateway:
+  name: ""
+  namespace: ""
+
+# Who may send requests to the applications, as NetworkPolicy "from" entries.
+loadBalancerSources: []
+# Where the database is, as NetworkPolicy "to" entries.
+databaseDestinations: []
+# Whether pods may call Google's APIs over HTTPS. Only needed in Google Cloud.
+allowGoogleApis: false

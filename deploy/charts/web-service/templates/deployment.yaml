@@ -1,0 +1,70 @@
+# The pods of this slot. The replica count is left out because the autoscaler controls it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "web-service.name" . }}
+  labels: {{- include "web-service.selectorLabels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "web-service.selectorLabels" . | nindent 6 }}
+  strategy:
+    rollingUpdate:
+      # Never go below the current number of ready pods.
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "web-service.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/version: {{ .Values.version | quote }}
+    spec:
+      serviceAccountName: {{ .Values.applicationName }}
+      automountServiceAccountToken: false
+      securityContext: {{- include "web-service.podSecurity" . | nindent 8 }}
+      # Longer than the pause below plus the 20 seconds that the server allows itself.
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: {{ .Values.applicationName }}
+          image: {{ include "web-service.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            {{- include "web-service.identity" . | nindent 12 }}
+            {{- range $name, $value := .Values.settings }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          securityContext: {{- include "web-service.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          lifecycle:
+            preStop:
+              # Keep serving while the load balancer notices that this pod is leaving.
+              sleep: {seconds: 10}
+          volumeMounts:
+            - name: temporary
+              mountPath: /tmp
+            {{- if .Values.secretFiles }}
+            - name: secrets
+              mountPath: /run/secrets/app
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: temporary
+          emptyDir: {}
+        {{- if .Values.secretFiles }}
+        {{- include "web-service.secretVolume" .Values.secretFiles | nindent 8 }}
+        {{- end }}
