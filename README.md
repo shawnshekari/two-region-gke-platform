@@ -76,8 +76,8 @@ time. Our one session cost about $2.
 | Google's gateway controller stopped once, and we do not know why | Watch it with an alert, and open a case with Google |
 | Releases still start from an engineer's computer | Deploy from GitHub, without stored keys |
 
-**Rollout: about four weeks.** Building is no longer the slow part. The first session went from an empty
-project to live test traffic in under an hour. The time goes into proving that the platform is safe, so each step
+**Rollout: about four weeks.** Building is no longer the slow part. The first session went from no
+clusters to live test traffic in under an hour, including the time to fix what broke. The time goes into proving that the platform is safe, so each step
 ends with a result and not with a date.
 
 | Step | About | Done when |
