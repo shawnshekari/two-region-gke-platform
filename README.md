@@ -7,6 +7,9 @@ of it. The original brief is in [ASSIGNMENT.md](ASSIGNMENT.md).
 **Reviewing with a checklist?** [docs/coverage.md](docs/coverage.md) goes through the assignment in its own
 order, and says for each item where it is and whether it was tested.
 
+**Only a few minutes?** The [three-page report](docs/two-region-gke-report.pdf) has the result, what broke and what comes
+next. It is also available as [a single HTML file](docs/two-region-gke-report.html) to download and open.
+
 ## The four assessed items
 
 | Item | Where |
