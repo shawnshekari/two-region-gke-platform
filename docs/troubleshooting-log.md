@@ -160,3 +160,24 @@ a restart.
 **Lesson.** Running the command again would probably have worked, and would have hidden the
 fault. A failure that comes and goes is often two things racing, and the order of events in the
 log shows which two.
+
+## 2026-12-28 — Query results that looked right but were not
+
+**What broke.** All six BigQuery queries worked, but one showed an error rate of 13%. The test had
+created about 5%. Only 3,237 of the 7,621 log lines that were sent had reached BigQuery, and the
+number stopped growing. No error was reported anywhere.
+
+**Diagnosis.** Cloud Logging itself had every line, so nothing was lost on the way in. The deciding
+clue was a second export, to a log bucket. It had also received only about 43% of the lines, so the
+fault was not in BigQuery. Both exports were only a few minutes old. The most likely reason is that
+a new export does not reach all of Google's servers at the same moment.
+
+**Proof.** The same lines were sent again 15 minutes after the exports were created, and 7,611 of them
+arrived within 7 seconds. Later, the table was deleted to start clean, and the new table missed
+lines in the same way until it was a few minutes old.
+
+**Fix.** Each sample line now has a fixed ID, so it can be sent again without being counted twice.
+In the end all 7,621 lines arrived, and the totals match the original files.
+
+**Lesson.** A query that runs and returns believable numbers proves nothing about missing data.
+Compare the number of rows with the source before trusting a dashboard.

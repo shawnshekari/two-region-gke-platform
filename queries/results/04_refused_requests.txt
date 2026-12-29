@@ -1,0 +1,8 @@
++------------+--------+-----------------------------------+----------+
+|  service   | status |              reason               | requests |
++------------+--------+-----------------------------------+----------+
+| quotes-api |    404 | unknown ticker or address         |       13 |
+| events-api |    401 | no valid API key                  |        6 |
+| quotes-api |    422 | invalid input                     |        6 |
+| quotes-api |    403 | test transaction with a wrong key |        2 |
++------------+--------+-----------------------------------+----------+

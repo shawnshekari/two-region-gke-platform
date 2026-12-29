@@ -1,0 +1,12 @@
++----------+------------+------------------------------------------------------------------------------+-------+---------------------+
+| severity |  service   |                                   message                                    | times |      last_seen      |
++----------+------------+------------------------------------------------------------------------------+-------+---------------------+
+| ERROR    | quotes-api | Synthetic fault                                                              |    85 | 2026-12-29 00:43:20 |
+| WARNING  | quotes-api | Refused an unknown symbol                                                    |    13 | 2026-12-29 00:43:20 |
+| WARNING  | quotes-api | The CPU load endpoint is on. Use it only for autoscaling tests.              |     8 | 2026-12-29 00:42:41 |
+| WARNING  | events-api | Refused a request without a valid API key                                    |     6 | 2026-12-29 00:43:19 |
+| WARNING  | quotes-api | Rejected invalid input                                                       |     6 | 2026-12-29 00:43:19 |
+| WARNING  | events-api | No quote was available, so the event is stored without one                   |     5 | 2026-12-29 00:43:20 |
+| WARNING  | events-api | quotes-api does not know this symbol, so the event is stored without a quote |     4 | 2026-12-29 00:43:20 |
+| WARNING  | quotes-api | Refused a test transaction with a wrong key                                  |     2 | 2026-12-29 00:43:19 |
++----------+------------+------------------------------------------------------------------------------+-------+---------------------+

@@ -468,6 +468,9 @@ Each phase ends with a check. Do not start the next phase until the check passes
 
 Save everything in `docs/evidence/` with the date and the command that produced it.
 
+**Before every session:** the first log lines of a new table can go missing. Send some traffic, wait
+ten minutes, and compare the row count with the source before capturing any evidence.
+
 **Session B: the platform and releases**
 - `terraform apply` finishing, and later `terraform destroy` finishing
 - both clusters, their nodes, and the pods of both applications in each cluster

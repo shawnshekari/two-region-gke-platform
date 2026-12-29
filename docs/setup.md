@@ -52,7 +52,8 @@ You need Terraform 1.9 or later, the gcloud command, and a project with billing 
    ```
 
 6. Optional: test the log export before any cluster exists. Wait about five minutes after step 4,
-   because a new export does not pick up earlier lines.
+   because a new export misses lines at first. Sending the same lines again is safe, so repeat
+   this step if some are missing.
 
    ```
    export KUBECONFIG=local/schwab-test.kubeconfig

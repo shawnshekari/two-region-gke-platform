@@ -54,7 +54,7 @@ save the results: `scripts/run_queries.sh PROJECT_ID`.
 | `06_requests_by_cluster` | Which cluster answered, minute by minute? |
 
 **The current results are samples.** They come from real log lines of the local test cluster, sent
-through the real export. That is why the cluster is called `local-test`. The GKE sessions will
+through the real export. All 7,621 lines arrived, and the totals match the original files. That is why the cluster is called `local-test`. The GKE sessions will
 replace them. The dashboard and the queries for the other exports are added then too.
 
 ## Two things to know about exported logs
@@ -62,5 +62,7 @@ replace them. The dashboard and the queries for the other exports are added then
 - **A line can arrive twice.** Google
   [documents this](https://docs.cloud.google.com/logging/docs/export/troubleshoot). Every query
   therefore keeps one copy of each line. Without that, the numbers would be wrong.
-- **A new table fills slowly.** The first rows took several minutes to arrive. Alerts therefore use
-  Cloud Monitoring and not BigQuery.
+- **A new export or table misses lines at first.** In the first minutes, more than half of our lines
+  did not arrive, and there was no error. Later, nearly all of them arrived within seconds. For
+  evidence, the export must therefore exist well before the test starts, and the number of rows
+  must be compared with the source. Alerts use Cloud Monitoring and do not depend on BigQuery.
