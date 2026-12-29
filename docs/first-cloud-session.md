@@ -166,6 +166,20 @@ tested that on the local cluster. It has not run in Google Cloud yet.
 | Too few `events-api` pods | 8 instead of 4 | No clear improvement |
 | Too few `quotes-api` pods | 8 instead of 4 | Perhaps a small improvement. The traffic changed too much for a clear answer. |
 
+**Where the time went.** Afterwards, we looked inside 60 slow `events-api` requests with Cloud Trace. All of
+them had taken more than 150 ms.
+
+| Part of the request | Share of the time |
+|---|---|
+| Database statements | 23% |
+| Waiting for `quotes-api` | 19% |
+| Neither of the two | 58% |
+
+Most of the time was therefore lost inside our own program, while it was waiting and not working. In one
+request, 500 ms passed between saving the event and sending the answer. The likely reasons are that the
+program waits for its turn on the processor, or for a free connection to the database. The next test should
+start there, and not with the database or with more machines.
+
 **A second finding: `events-api` is always too slow in the second region.** The log contains 170 of its
 requests that were answered in us-east1, and all of them took longer than 100 ms. Reading events took about
 143 ms there, and 9 ms in us-central1. The database is in us-central1, and each request seems to need
@@ -255,7 +269,7 @@ therefore open on purpose, and the last column says what we would do next.
 
 | Open point | What we would do next |
 |---|---|
-| Responses are too slow under load | Test with steady traffic, and change one thing at a time |
+| Responses are too slow under load | Measure how long requests wait for the processor and for a database connection, with steady traffic |
 | `events-api` is too slow in the second region | Use fewer trips to the database for each request, or accept it and say so |
 | The burn alerts and a rollback in Google Cloud | Release a bad version on purpose |
 | Failover to the second region under full load | Take the applications in us-central1 down |
