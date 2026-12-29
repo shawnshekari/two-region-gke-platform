@@ -1,7 +1,7 @@
 # Short commands for local work. The work itself is done in scripts/.
 .DEFAULT_GOAL := help
 VERSION ?= 1.0.0
-.PHONY: help up check test images deploy regression check-apps check-release down
+.PHONY: help up check test check-config check-terraform images deploy regression check-apps check-release down
 
 help: ## Show the available commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -14,6 +14,13 @@ check: ## Prove that the local test cluster works
 
 test: ## Check the code style and run the application tests
 	@./scripts/test_apps.sh
+
+check-config: ## Check the scripts, Helm charts, GitHub workflow and libraries
+	@./scripts/check_config.sh
+	@./scripts/check_libraries.sh
+
+check-terraform: ## Check the Terraform code without signing in to Google Cloud
+	@./scripts/check_terraform.sh
 
 images: ## Build both images and load them into the test cluster (VERSION=1.0.0)
 	@./scripts/build_images.sh $(VERSION)
