@@ -65,19 +65,41 @@ install_new_version() {
   done
 }
 
-# Waits until the load balancer sends preview requests to the new version. Customers cannot see it
-# yet, so failed requests do no harm here. Five answers in a row count as ready, even if they are
-# errors, because the next check judges the answers. A broken version is then refused at once.
+# Google needs a few minutes to connect a new slot, and answers preview requests with errors until
+# then. The service targets count those errors like any other. So this asks Google about the new
+# slot, instead of testing it with requests.
+wait_until_new_slot_is_connected() {
+  [[ "${TARGET}" == "cloud" ]] || return 0
+  local backend="" states="" deadline=$((SECONDS + READY_TIMEOUT_SECONDS))
+  log_info "Waiting until Google has connected the ${NEW_SLOT} slot. This takes about five minutes."
+  until [[ -n "${states}" ]] && ! grep --quiet --invert-match '^HEALTHY$' <<<"${states}"; do
+    ((SECONDS < deadline)) || fail "Google did not connect the ${NEW_SLOT} slot in time. Customers were not affected."
+    sleep 10
+    backend="$(gcloud compute backend-services list --global --project "${PROJECT_ID}" \
+      --filter="name~^gkemcg1-${NAMESPACE}-${APPLICATION}-${NEW_SLOT}-" --format='value(name)' 2>/dev/null)" || backend=""
+    [[ -n "${backend}" ]] || continue
+    states="$(gcloud compute backend-services get-health "${backend}" --global --project "${PROJECT_ID}" \
+      --format=json 2>/dev/null | jq --raw-output '.[].status.healthStatus[]?.healthState')" || states=""
+  done
+  # The new route still has to reach all of Google's locations.
+  sleep "${SETTLE_SECONDS}"
+}
+
+# Waits until the load balancer sends preview requests to the new version. Ten answers in a row
+# count as ready, even if they are errors, because the next check judges the answers. A broken
+# version is then refused at once.
 wait_for_preview() {
   local answers_in_a_row=0 deadline=$((SECONDS + READY_TIMEOUT_SECONDS)) answer
-  while ((answers_in_a_row < 5)); do
+  wait_until_new_slot_is_connected
+  while ((answers_in_a_row < 10)); do
     ((SECONDS < deadline)) || fail "The preview did not reach ${VERSION} in time. Customers were not affected."
     answer="$(curl "${PROBE_ARGUMENTS[@]}" --header "X-Release-Preview: true" "${PROBE_URL}" || true)"
     if [[ "${answer}" == *" ${NEW_SLOT} ${VERSION}" ]]; then
       answers_in_a_row=$((answers_in_a_row + 1))
     else
       answers_in_a_row=0
-      sleep 1
+      # Not faster, because each failed request uses up some of the error budget.
+      sleep 5
     fi
   done
 }
