@@ -116,15 +116,28 @@ check_before_release() {
     fail "The new version failed the regression test. Customers were not affected."
 }
 
+return_to_old_version() {
+  change_traffic_everywhere "${APPLICATION}" "candidateWeight=0"
+  fail "$1 All traffic is going back to the old version."
+}
+
+# Moves traffic in steps. Google can need five minutes until a step takes effect. Until then only the
+# old version answers, and checking it would prove nothing. So a step counts only when the new
+# version answers at least half of its planned share.
 shift_traffic() {
-  local weight
+  local weight deadline
   for weight in "${TRAFFIC_STEPS[@]}"; do
     change_traffic_everywhere "${APPLICATION}" "candidateWeight=${weight}"
-    sleep "${SETTLE_SECONDS}"
-    if ! "${SKIP_CHECKS}" && ! check_answers "${weight}% of traffic on ${VERSION}"; then
-      change_traffic_everywhere "${APPLICATION}" "candidateWeight=0"
-      fail "All traffic is back on the old version."
-    fi
+    deadline=$((SECONDS + READY_TIMEOUT_SECONDS))
+    while true; do
+      sleep "${SETTLE_SECONDS}"
+      # The failure drill wants the bad version to go live, whatever it answers.
+      ! "${SKIP_CHECKS}" || break
+      check_answers "${weight}% of traffic on ${VERSION}" || return_to_old_version "The new version failed."
+      ((NEW_VERSION_ANSWERS * 200 < weight * REQUESTS_PER_CHECK)) || break
+      ((SECONDS < deadline)) || return_to_old_version "The traffic did not move in time."
+      log_info "The new version does not get its share yet, so this step is checked again."
+    done
   done
 }
 
