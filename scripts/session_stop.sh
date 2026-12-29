@@ -11,10 +11,10 @@ require_commands gcloud helm jq kubectl terraform
 load_foundation
 sign_in
 
-# Asks Kubernetes to remove everything that Google's load balancer was built from. A cluster that
-# does not answer must not stop the teardown, because the later steps clean up after it.
+# Asks Kubernetes to remove everything in one namespace. A cluster that does not answer must not
+# stop the teardown, because the later steps clean up after it.
 remove_from_kubernetes() {
-  local context release namespace
+  local namespace="$1" context release
   if [[ ! -f "${KUBECONFIG}" ]]; then
     log_warning "There is no access to any cluster, so the load balancer is deleted directly."
     return
@@ -24,18 +24,31 @@ remove_from_kubernetes() {
       log_warning "${context} does not answer. What it created is deleted directly."
       continue
     fi
-    for namespace in apps gateway; do
-      for release in $(helm --kube-context "${context}" --namespace "${namespace}" list --short); do
-        log_info "Removing ${release} from ${context}."
-        helm --kube-context "${context}" --namespace "${namespace}" uninstall "${release}" --timeout 120s >/dev/null ||
-          log_warning "${release} could not be removed from ${context}."
-      done
+    for release in $(helm --kube-context "${context}" --namespace "${namespace}" list --short); do
+      log_info "Removing ${release} from ${context}."
+      helm --kube-context "${context}" --namespace "${namespace}" uninstall "${release}" --timeout 120s >/dev/null ||
+        log_warning "${release} could not be removed from ${context}."
     done
   done
 }
 
 # How Google names what it creates for a gateway or a service that several clusters share.
 readonly CREATED_BY_GATEWAY='name~^(gkemcg1|gkemcs)-'
+
+# The public entrance closes while the applications still run. Otherwise the last requests would
+# fail and count against the error budget, although nothing was wrong. Closing it is not essential,
+# so after five minutes the teardown continues anyway.
+wait_until_entrance_is_closed() {
+  local attempt remaining
+  for attempt in $(seq 1 30); do
+    remaining="$(cloud_list compute forwarding-rules list --filter="${CREATED_BY_GATEWAY}" --format='value(name)' |
+      wc --lines)" || remaining="unknown"
+    [[ "${remaining}" != "0" ]] || return 0
+    sleep 10
+  done
+  log_warning "The public entrance is still open after ${attempt} attempts. The teardown continues."
+}
+
 wait_until_load_balancer_is_gone() {
   local attempt remaining="unknown"
   for attempt in $(seq 1 40); do
@@ -95,7 +108,9 @@ destroy_platform() {
 }
 
 mkdir --parents "${SESSION_FOLDER}"
-remove_from_kubernetes
+remove_from_kubernetes gateway
+wait_until_entrance_is_closed
+remove_from_kubernetes apps
 wait_until_load_balancer_is_gone
 delete_stray_load_balancer
 # The variables file is not needed to delete things, but Terraform insists on every value.

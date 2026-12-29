@@ -102,6 +102,8 @@ wait_for_public_address() {
     ((SECONDS < deadline)) || fail "${url} was not ready after 30 minutes. The last answers were: ${answers}"
     answers=""
     for path in /quote/SCHW /events; do
+      # Failed requests count against the error budget, so no more are sent than needed.
+      [[ "${path}" == "/quote/SCHW" || "${answers}" == "200 " ]] || break
       answers+="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code} ' \
         ${certificate[@]+"${certificate[@]}"} "${url}${path}" || true)"
     done
@@ -111,7 +113,7 @@ wait_for_public_address() {
       sleep 1
     else
       good_rounds=0
-      sleep 10
+      sleep 15
     fi
   done
 }

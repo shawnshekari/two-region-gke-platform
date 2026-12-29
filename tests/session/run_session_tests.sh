@@ -48,6 +48,7 @@ case "${name} $*" in
   *" get deployment "*)
     echo '{"metadata":{"generation":1},"status":{"observedGeneration":1,"replicas":2,"updatedReplicas":2,"readyReplicas":2}}' ;;
   "helm "*" status traffic") exit 1 ;;
+  "helm "*"--namespace gateway list --short") echo public-gateway ;;
   "helm "*" list --short") echo traffic ;;
   "curl "*"/events") echo "401 " ;;
   "curl "*)
@@ -128,6 +129,8 @@ check "the regression test comes after the wait" in_order '^curl ' '^check_regre
 
 scenario "A normal session ends"
 expect success session_stop.sh
+check "the public entrance closes before the applications stop" \
+  in_order 'helm .* uninstall public-gateway' 'helm .* uninstall traffic'
 check "the load balancer goes before the clusters" in_order 'helm .* uninstall traffic' ' destroy '
 check "the timer is removed" test ! -e "${TIMER}"
 check "the settings are removed" test ! -e "${COPY}/session/settings.sh"

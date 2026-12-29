@@ -123,6 +123,8 @@ install_new_version
 if "${SKIP_CHECKS}"; then
   log_warning "The checks are switched off. This is only for the failure drill."
   change_traffic_everywhere "${APPLICATION}" "candidate=${NEW_SLOT}"
+  # Even a bad version must be reachable first. Otherwise the drill would measure the wrong failure.
+  wait_for_preview
 else
   check_before_release
 fi
