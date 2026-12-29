@@ -1,17 +1,31 @@
 # Setup
 
-To be completed once the deployment has been carried out from these steps. It will cover:
+These steps create the whole platform in your own Google Cloud project.
 
-1. **Before you start:** the tools and versions, the permissions, and the expected cost.
-2. **Foundation:** see "Foundation" below, then push the images.
-3. **Platform and applications:** see "A session" below.
-4. **Checks:** confirm the endpoint, failover, the BigQuery queries and the dashboard, with
-   the expected result of each step.
-5. **Local testing (optional):** `make up` and `make down`.
+| Step | Time | Cost |
+|---|---|---|
+| [Foundation](#foundation): access, images, logs and service targets | About 15 minutes | Pennies |
+| [A session](#a-session): clusters, database, load balancer and applications | About 30 minutes | $0.66 to $1.00 an hour |
+| [Checks](#checks) | About 15 minutes | |
+| [The Grafana dashboard](#the-grafana-dashboard) | About 10 minutes | Free |
+
+The times are estimates. To test the applications without Google Cloud, use the
+[local cluster](local-environment.md).
+
+## Before you start
+
+You need a Google Cloud project with billing that you own, and these tools on Linux:
+
+| Tool | Version we used |
+|---|---|
+| Terraform | 1.17.3 (1.11 or later is needed) |
+| Google Cloud CLI, with `gke-gcloud-auth-plugin` | 578.0.0 |
+| kubectl | 1.35.6 |
+| Helm | 3.21.3 |
+| podman | 4.9.3 |
+| jq and Python 3 | 3.12.3 for Python |
 
 ## Foundation
-
-You need Terraform 1.9 or later, the gcloud command, and a project with billing that you own.
 
 1. Switch on the two services that Terraform itself needs. It uses them to read the project and
    the budget, so it cannot switch them on by itself.
@@ -59,8 +73,7 @@ You need Terraform 1.9 or later, the gcloud command, and a project with billing 
 ## A session
 
 The platform costs from $0.66 to $1.00 an hour, calculated from Google's price list on 2026-12-28.
-It therefore only exists while we work with it. You also need Terraform 1.11 or later, kubectl, Helm, podman, jq and
-Google's `gke-gcloud-auth-plugin`.
+It therefore only exists while we work with it.
 
 1. Copy `terraform/platform/terraform.tfvars.example` to `terraform.tfvars` in the same folder, and
    enter the public address of your computer. Only that address can manage the clusters.
@@ -94,6 +107,22 @@ starts again, and the platform costs money until then.
 Terraform keeps its record of what it created (the state) in a file on this computer. That is
 enough for one person. A team would keep it in a Cloud Storage bucket with versioning, so that
 everyone shares one record and two people cannot change things at the same time.
+
+## Checks
+
+Run these while a session is running. `ADDRESS` is the public address that the start script shows.
+
+| Check | Command | What you should see |
+|---|---|---|
+| The application answers | `curl --cacert session/certificate.pem https://ADDRESS/quote/SCHW` | A price, and the cluster that answered |
+| Access is refused without a key | `curl --cacert session/certificate.pem https://ADDRESS/events` | An answer with the status 401 |
+| All answers are correct | `TARGET=cloud scripts/check_regression.sh` | 34 checks pass for `quotes-api`, and 2 for `events-api` |
+| Both clusters have healthy pods | `kubectl --context apps-us-east1 -n apps get pods`, and the same for `apps-us-central1` | Every pod is `Running` and ready |
+| Logs reach BigQuery | `scripts/run_queries.sh PROJECT_ID` | Six queries return rows. Wait ten minutes after the first traffic. |
+| Nothing is left after the teardown | `scripts/check_leftovers.sh` | 22 searches find nothing |
+
+If the address does not answer after 15 minutes, follow
+[this runbook](runbooks.md#the-public-address-never-starts-to-work).
 
 ## The Grafana dashboard
 

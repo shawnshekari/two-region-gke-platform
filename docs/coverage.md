@@ -5,7 +5,7 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 - **Tested**: it ran in Google Cloud on 2026-12-28.
 - **Written**: the code or configuration is complete, but that part was not tested in Google Cloud.
 - **Explained**: not built. The reason is given.
-- **To do**: not finished yet.
+- **Done**: a document or file that is finished.
 
 ## The four assessed items
 
@@ -65,7 +65,7 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 | Logs of the applications, clusters and load balancer in BigQuery | Tested | [logs.tf](../terraform/foundation/logs.tf) and [bigquery.md](bigquery.md) |
 | Metrics of pods, nodes, autoscaling and the load balancer | Tested | [The first cloud session](first-cloud-session.md) |
 | Cloud-hosted Grafana dashboard with four panels: error rate, restarts, response time and resources | Done, in Grafana Cloud | [The dashboard](dashboard.md) |
-| Cloud Trace across both services | Tested, picture to do | [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
+| Cloud Trace across both services, with the time of each step | Tested | [Picture](first-cloud-session.md#what-the-pictures-prove) and [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
 | Cloud Profiler | Tested, and [suspected of causing a crash](first-cloud-session.md#2-one-pod-crashed) | [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
 | Error Reporting | Tested with sample errors | [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
 | Uptime check (optional) | Tested | [alerts.tf](../terraform/platform/alerts.tf) |
@@ -97,6 +97,6 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 |---|---|---|
 | Terraform for the entire setup | Tested | [terraform](../terraform/) |
 | Architecture diagram | Done | [architecture.md](architecture.md) |
-| Step-by-step setup instructions | Main steps done, checks to do | [setup.md](setup.md) |
+| Step-by-step setup instructions | Done | [setup.md](setup.md) |
 | BigQuery schema and the queries used in Grafana | Done | [bigquery.md](bigquery.md) and [queries/dashboard](../queries/dashboard/) |
 | Design decisions and reasons | Done | [design-decisions.md](design-decisions.md) |

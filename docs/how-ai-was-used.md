@@ -90,8 +90,22 @@ These problems were in the first AI-written plan and were fixed before any code 
 | 3. Terraform foundation | The Terraform for access, images, log exports, service targets and the budget, with its own tests, and six queries | Creating it worked the first time. Checking the results found two AI mistakes. The queries counted some log lines twice, because BigQuery can receive a line more than once. One permission had been granted six times, so removing one log export would have stopped the other five. Both are fixed. The first query results also looked believable but were based on less than half of the log lines. Comparing them with the original files showed it. |
 | 4. Terraform platform | The Terraform for the clusters, network, database, address and firewall, and the scripts that start and end a session. Nothing was created. | The checks found AI mistakes before they could cost money. A logging setting that the security scan recommends would have written the database password into the logs, because of how the schema job set it. The script that starts a session would have stopped after about 20 minutes, when it handed over to the next script. A change to the release script made it wait the full time limit before it refused a broken version, which would have been 15 paid minutes in Google Cloud. The first teardown script tried only once, and could have mistaken a missing answer from Google for "nothing is left". All are fixed and have tests. |
 | 5. First cloud session | The session itself: creation, 45 minutes of traffic, the diagnosis of each fault, the teardown, and the [page about it](first-cloud-session.md) | The simulated tests had passed, but the first real run found five faults in the AI's scripts. The worst two: the release script caused 120 errors with its own test requests, which used up the error budget, and two of its release steps passed although the new version had not answered a single request. Claude also first doubled the pods of the wrong application when it looked for the cause of slow responses. All five are fixed. The slow responses are not fully explained. |
+| 6. Dashboard and documents | The Grafana dashboard, the coverage page and the leadership summary | Shawn pointed out that a reviewer may only check the listed deliverables. The README now starts with those. Shawn also took the pictures in Grafana and Cloud Trace. |
 
 ## What we learned
 
-To be written at the end: where AI saved time, where it cost time, and what a team should
-put in place before working this way.
+- **AI wrote quickly, and tests found what was wrong.** Most of the mistakes on this page did not look like
+  mistakes. They looked like working code, passing checks or believable numbers.
+- **A check that passes can still prove nothing.** Two release steps passed although the new version had
+  answered no requests. Each check now has to show that it tested the right thing.
+- **Simulated tests are not enough.** Five faults appeared only in the first real session, although every
+  simulated test had passed.
+- **The best corrections were short questions from a person:** does this ticker exist, does all the code
+  follow the rules, and does the assignment even ask for this?
+- **AI tends to do more than was asked.** It kept suggesting more tests, sessions and features. Somebody has
+  to decide what is enough.
+
+**What a team should have in place first:** written rules for the code, tests that can fail, a spending limit,
+approval by a person before anything is created or deleted, and somebody who can explain every part.
+
+We did not measure how much time AI saved, so we make no claim about it.

@@ -230,6 +230,12 @@ because the standby is switched off in this session to save money.
 
 ![The ten firewall rules](images/12-firewall-rules.png)
 
+**One request can be followed through both services.** `events-api` receives an event, asks `quotes-api` for
+the price (`GET`), checks the database connection (`events`) and saves the event (`INSERT`). All of that took
+15 ms.
+
+![One request in Cloud Trace, through both services and the database](images/21-trace-both-services.png)
+
 **Images that we did not sign are refused.** We asked the running cluster to accept a public image:
 
 ```

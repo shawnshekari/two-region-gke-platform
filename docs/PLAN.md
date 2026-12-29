@@ -10,7 +10,8 @@ with a date.
 **Status: approved by Shawn on 2026-12-28. Phases 1 to 4 were built the same day and are
 committed. The foundation exists in Google Cloud. Session A of phase 5 is done: the platform was
 created, used and completely deleted (`docs/first-cloud-session.md`). Shawn decided that no more sessions
-are needed (decision 27). Phase 6 is next: the dashboard and the leadership summary.**
+are needed (decision 27). The dashboard and the documents of phase 6 are written. Shawn has not
+agreed with the leadership numbers yet (O-4).**
 
 ## What we are submitting
 
