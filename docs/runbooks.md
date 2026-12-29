@@ -3,8 +3,8 @@
 Short instructions for the engineer on call. The table shows which one belongs to
 each alert.
 
-**Not all of them have been tried.** The last column says so, because a runbook that nobody has
-followed is only a plan.
+**Most of them have not been tried in Google Cloud.** The last column says so, because a runbook that
+nobody has followed is only a plan.
 
 | Alert or symptom | Runbook | Tried in Google Cloud? |
 |---|---|---|

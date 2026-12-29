@@ -250,7 +250,10 @@ Watching the console found things that the scripts did not:
 
 ## What is still open
 
-| Open point | Next step |
+We do not plan another session, because the assignment does not ask for a live test. These points are
+therefore open on purpose, and the last column says what we would do next.
+
+| Open point | What we would do next |
 |---|---|
 | Responses are too slow under load | Test with steady traffic, and change one thing at a time |
 | `events-api` is too slow in the second region | Use fewer trips to the database for each request, or accept it and say so |

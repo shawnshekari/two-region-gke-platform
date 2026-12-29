@@ -75,6 +75,8 @@ These problems were in the first AI-written plan and were fixed before any code 
   exist, no alert for slow responses, and sample errors that had been sent three times.
 - Claude had planned to cause an incident on purpose. Shawn decided that the real faults of the evening
   already told a better story, and left it out.
+- Claude kept proposing more paid sessions, to test failover. Shawn pointed out, for the second time, that
+  the assignment does not expect a live test. The documents now say what was designed and not tested.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 

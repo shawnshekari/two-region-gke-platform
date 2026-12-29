@@ -9,8 +9,8 @@ with a date.
 
 **Status: approved by Shawn on 2026-12-28. Phases 1 to 4 were built the same day and are
 committed. The foundation exists in Google Cloud. Session A of phase 5 is done: the platform was
-created, used and completely deleted (`docs/first-cloud-session.md`). Sessions B and C each need
-Shawn's go-ahead.**
+created, used and completely deleted (`docs/first-cloud-session.md`). Shawn decided that no more sessions
+are needed (decision 27). Phase 6 is next: the dashboard and the leadership summary.**
 
 ## What we are submitting
 
@@ -23,7 +23,7 @@ readable code, clear documents, and evidence captured from a real deployment.
 | Working cluster with accessible application endpoint | Screenshots and command output from two real GKE clusters behind one public HTTPS address |
 | Screenshot or export of Grafana dashboard | Both: a screenshot and the exported dashboard JSON |
 | Sample BigQuery queries demonstrating log analysis | SQL files, each with its committed result, run against logs that GKE exported |
-| Troubleshooting scenario | One finished write-up in `docs/troubleshooting.md` |
+| Troubleshooting scenario | The faults of the first session, in `docs/first-cloud-session.md` |
 | Terraform to reproduce the entire setup | `terraform/`, applied for real and then destroyed |
 | Architecture diagram | The GCP design, as Mermaid and as PNG |
 | Step-by-step setup instructions | `docs/setup.md` |
@@ -125,6 +125,11 @@ everything that costs money, and submit the repository.
 26. **There is no domain name.** The load balancer uses a self-signed certificate on its IP
     address. The Cloud DNS and Google-managed certificate code is written and switched off
     by a variable, and the documents say what changes when a domain is supplied.
+
+27. **No more sessions in Google Cloud after session A.** Schwab does not expect a live test. Failover,
+    the database recovery options and the burn alerts stay in the design and in the code, and the
+    documents say clearly that they were not tested. The list is in `docs/architecture.md`. This
+    replaces every later mention of sessions B, C and D. (Decided by Shawn on 2026-12-28.)
 
 ## OPEN
 
@@ -263,11 +268,11 @@ Shawn set these on 2026-12-28. The first proposal was 99.9% and 300 ms.
 - 99.95% allows about 22 minutes of full outage every 30 days. That is the error budget.
 - The 100 ms are measured from the load balancer to the services and back. Time on the internet
   is left out, because it depends on where the caller is.
-- **A risk to test in session B:** `events-api` in the second region has to reach the database in
+- **A known risk:** `events-api` in the second region has to reach the database in
   the first one, and one stored event needs several round trips. It may miss 100 ms there. We
   report what we measure, and change either the design or the target if it does. Locally, one
   event in 43 took 510 ms, because a connection to `quotes-api` timed out. 6,000 test connections
-  afterwards showed no delay, so the cause is not known. Session B must watch for it.
+  afterwards showed no delay, so the cause is not known.
 - **Measured in session A:** both targets were missed, with 99.91% and 96.1%. `events-api` took more
   than 100 ms for all 170 requests that the second region answered. `docs/first-cloud-session.md`
   explains why.
@@ -287,6 +292,8 @@ Shawn set these on 2026-12-28. The first proposal was 99.9% and 300 ms.
   month. The leadership summary should say this openly.
 
 ## Failure drill
+
+**Not carried out (decision 27).** This describes how we would do it.
 
 The failover tests are run as a drill and written up in `docs/failure-drill.md` as a
 one-page blameless review: what we expected, what happened, how long it took, what
@@ -333,8 +340,8 @@ the evidence.
   during a release.
 - fleet membership, multi-cluster Services and the multi-cluster Gateway
 - Cloud SQL for PostgreSQL with a private IP, backups and point-in-time recovery.
-  Variables turn on regional high availability and a cross-region replica. Both are on for
-  session C and off for sessions A and B.
+  Variables turn on regional high availability and a cross-region replica. Both were
+  off in session A.
 - an uptime check on the public address and an alert on database replica delay. They are in
   this stack so that they do not raise false alarms after a teardown.
 - a Cloud Armor policy with the preconfigured WAF rules and a rate limit
@@ -350,7 +357,7 @@ Anthos Service Mesh. `docs/design-decisions.md` says when we would add each one.
 ## Recovery targets
 
 RTO is how long the service is down. RPO is how much recent data can be lost. These are
-design estimates for the production settings until sessions B and C measure them. The documents
+design estimates for the production settings, and none has been measured. The documents
 must always say which numbers were measured and which are estimates.
 
 | Failure | RTO | RPO | How it recovers |
@@ -471,12 +478,8 @@ Each phase ends with a check. Do not start the next phase until the check passes
 5. **GCP sessions.** Each one needs Shawn's go-ahead.
    - *Session A* proves that the platform can be created and completely removed. In between, about
      40 minutes of generated traffic fill Google's own dashboards for the first screenshots.
-   - *Session B* deploys the applications and captures the first evidence list.
-   - *Session C* turns on the database standby and replica and captures the second list.
-     The regional promotion runs last, because it permanently separates the replica from
-     the main database.
-   - *Session D* is a spare, used only if the spending rules allow it.
-   *Check:* every item on the evidence list exists, and the leftover check is clean.
+   - *Sessions B, C and D* were cancelled (decision 27).
+   *Check:* the page about session A exists, and the leftover check is clean. Done 2026-12-28.
 6. **Dashboard and documents.** Finish the Grafana dashboard, then write the documents
    and the leadership summary.
    *Check:* every row in the table at the top of this file links to something real.
@@ -484,7 +487,7 @@ Each phase ends with a check. Do not start the next phase until the check passes
 
 ## Evidence to capture
 
-Save everything in `docs/evidence/` with the date and the command that produced it.
+The pictures are in `docs/images/`, and the captions are in `docs/first-cloud-session.md`.
 
 **Before every session:** the first log lines of a new table can go missing. Send some traffic, wait
 ten minutes, and compare the row count with the source before capturing any evidence.
@@ -492,7 +495,7 @@ ten minutes, and compare the row count with the source before capturing any evid
 **Session A: the first dashboards** (done, see `docs/first-cloud-session.md`)
 
 Shawn left out the planned incident during the session, because the real faults made a better
-analysis. The incident and its write-up move to session B. This was the plan:
+analysis. This was the plan:
 - run `scripts/demo_traffic.py` for about 40 minutes. Every caption says that this traffic was
   generated.
 - the two service targets with their error budgets. Take this one first, while all is well.
@@ -504,12 +507,10 @@ analysis. The incident and its write-up move to session B. This was the plan:
   recovery), the budget used, which version and cluster failed according to BigQuery, one failing
   trace, the grouped error, and what we would change. Compare every number with the traffic
   program's own count.
-- the target then stays missed for up to 30 days, so the pictures from sessions B and C will show it.
-  Their captions have to say why.
 - the load balancer, both clusters, the database, Cloud Armor, and one trace through both services
 - no picture may show an email address, a billing account or a home address
 
-**Session B: the platform and releases**
+**Session B: the platform and releases** (cancelled, kept as a list of what we would test next)
 - first write the access and autoscaling checks for the cloud. `check_access.sh` and
   `check_autoscaling.sh` only work on the local cluster.
 - `terraform apply` finishing, and later `terraform destroy` finishing
@@ -536,7 +537,7 @@ analysis. The incident and its write-up move to session B. This was the plan:
 - each row of "What we can see" showing real data. The database rows are finished in session C.
 - each BigQuery query and its result
 
-**Session C: the database**
+**Session C: the database** (cancelled, kept for the same reason)
 - standby failover: trigger a Cloud SQL failover while numbered events are being written,
   then record how long writes failed and whether any confirmed event is missing
 - regional promotion (last): stop the primary applications and database, promote the
@@ -608,9 +609,9 @@ analysis. The incident and its write-up move to session B. This was the plan:
 └── docs/
     ├── architecture.md      ├── setup.md
     ├── design-decisions.md  ├── bigquery.md
-    ├── troubleshooting.md   ├── local-environment.md
-    ├── failure-drill.md     ├── runbooks.md
+    ├── first-cloud-session.md  ├── local-environment.md
+    ├── troubleshooting-log.md  ├── runbooks.md
     ├── how-ai-was-used.md   ├── PLAN.md, troubleshooting-log.md
-    ├── evidence/
+    ├── images/              (pictures from the Google Cloud session)
     └── assets/              (diagrams and the dashboard screenshot)
 ```

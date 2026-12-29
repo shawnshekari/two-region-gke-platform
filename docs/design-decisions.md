@@ -50,6 +50,8 @@ The Terraform takes its regions from a list, so adding one is mostly a settings 
 |---|---|---|
 | Shared VPC | Optional in the assignment, and it needs an organisation with several projects | When a central network team owns the network |
 | Anthos Service Mesh | Optional, and heavy for two services | When many services need mutual TLS or traffic splitting |
+| Backups of the clusters | They hold nothing that cannot be created again. Terraform and the Helm charts describe everything, and all data is in Cloud SQL, which has backups. Google looks after the cluster's own database (etcd). | When an application stores data inside a cluster. We would then use Backup for GKE. |
+| Backups of the images | The repository contains everything that is needed to build them again | When rebuilding an old version exactly becomes a requirement |
 
 ## Practices we would add as the service grows
 
@@ -89,13 +91,13 @@ so that each action can be traced to a person.
 
 ## Settings that differ in production
 
-The Terraform supports both. The test deployment uses the smaller option to limit cost,
-except that the database options are turned on for the recovery tests.
+The Terraform supports both. The test deployment used the smaller option to limit cost. The production
+options are written, but [they have not been tested](architecture.md#what-was-tested-and-what-was-only-designed).
 
 | Setting | Test deployment | Production |
 |---|---|---|
 | GKE clusters | Zonal | Regional |
-| Cloud SQL | One instance with backups, or the production option for the recovery tests | Regional high availability with a cross-region replica |
+| Cloud SQL | One instance with backups | Regional high availability with a cross-region replica |
 | Cloud SQL edition | Enterprise (Google promises 99.95%) | Enterprise Plus (99.99%), to leave room in the error budget |
 
 ## Decisions made during the build
@@ -134,3 +136,8 @@ tested locally therefore takes the same steps in Google Cloud.
 **2026-12-28: the subnets are calculated and not written down.** Each region gets one address range
 and divides it by a fixed rule. A third region needs one more entry in a list, and its subnets
 cannot overlap with each other.
+
+**2026-12-28: one session in Google Cloud, and no failover test.** The assignment does not expect a live
+test. One session proved that the platform can be created, used and removed, and it found faults that no
+local test had shown. Failover is part of the design but was not tested, and
+[the architecture page](architecture.md#what-was-tested-and-what-was-only-designed) says so.

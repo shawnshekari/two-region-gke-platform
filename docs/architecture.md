@@ -1,7 +1,8 @@
 # Architecture
 
-This is the Google Cloud design. It is a draft until the Terraform has been applied, and
-it will then be corrected to match what was really built.
+This is the Google Cloud design. Terraform created it once, on 2026-12-28, for about two hours. Not
+every part was tested in that time, and [the last section](#what-was-tested-and-what-was-only-designed)
+says which.
 
 ```mermaid
 flowchart TB
@@ -81,3 +82,43 @@ a rollback is one change.
   other region has to be promoted by hand.
 - The load balancer is configured from the primary cluster. If that cluster is lost,
   traffic keeps flowing, but routes cannot be changed until it is restored.
+- `events-api` is slower in the second region, because the database is in the first one. Its requests
+  there took more than 100 ms, which misses the service target.
+
+## What was tested, and what was only designed
+
+The assignment does not ask for a live test. We ran one session in Google Cloud anyway, and then chose
+not to pay for more. This list is meant to leave no doubt about which claims have been proven.
+
+**Tested in Google Cloud** ([evidence](first-cloud-session.md))
+
+- Terraform creates the whole platform, and it can be removed completely.
+- Both applications answer at one public HTTPS address, from two clusters.
+- Requests go to the nearest region.
+- Autoscaling adds pods under load.
+- A release moves traffic from blue to green without a failed customer request.
+- The firewall blocks known attacks, and `events-api` refuses requests without a key.
+- The cluster refuses images that we did not sign.
+- Logs reach BigQuery, and the uptime alert arrives by email.
+
+**Tested only on the local cluster**
+
+- Going back to the previous version, and refusing a bad version before customers see it.
+- The corrected release steps, which wait until the new version gets its share of the traffic.
+- Network policies that keep `quotes-api` away from the database.
+- The limits of the application's database account.
+
+**Designed and written, but not tested**
+
+| Part | Where it is written | What we expect |
+|---|---|---|
+| Failover to the other cluster | Multi-cluster Gateway in `terraform/platform/fleet.tf` and `deploy/charts` | The load balancer moves the traffic in about one minute |
+| Failover to a standby database | `database_standby` in `terraform/platform/database.tf` | One to two minutes without writes |
+| Promotion of the database in the second region | `database_replica`, and [a runbook](runbooks.md#regional-database-promotion) | About 30 minutes, by hand |
+| Restoring the database to an earlier moment | Backups and point-in-time recovery, switched on | 30 to 60 minutes |
+| Alerts on the error budget | `terraform/foundation/service_targets.tf` | An email when the budget is used too quickly |
+| A real domain name with a certificate from Google | `domain_name` in `terraform/platform/public_address.tf` | Replaces the self-signed certificate |
+| Clusters across several zones, and separate system nodes | `regional_clusters` and `system_node_pool` | Survives the loss of a zone |
+
+**All recovery times are estimates.** None of them has been measured. Before real customers depended on
+this system, we would test each row of that table.
