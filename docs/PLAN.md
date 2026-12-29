@@ -571,11 +571,11 @@ analysis. This was the plan:
 
 ## Submission checklist (phase 7)
 
-- [ ] A search of every file finds no personal email, home network address, billing
+- [x] A search of every file finds no personal email, home network address, billing
       account, project secret or service account key. Screenshots are checked by eye.
 - [ ] `docs/PLAN.md` and `docs/troubleshooting-log.md` are included, because they show how the
       AI was directed. Read both once more as a reviewer would.
-- [ ] `docs/how-ai-was-used.md` has an entry for every phase and its lessons are written.
+- [x] `docs/how-ai-was-used.md` has an entry for every phase and its lessons are written.
 - [ ] Every commit in the history passes the same search, and the repository is then pushed
       to a new public GitHub repository.
 - [ ] Every link, diagram and image works when the repository is viewed on GitHub.
