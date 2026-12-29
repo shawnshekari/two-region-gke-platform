@@ -43,7 +43,7 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 | Item | State | Where |
 |---|---|---|
 | Two web applications in both clusters, each with several pods | Tested | [apps](../apps/) and [charts](../deploy/charts/) |
-| Settings and secrets | Tested | Settings are part of the Helm values. Secrets come from [Secret Manager](../terraform/platform/secrets.tf). |
+| Settings and secrets | Tested | Settings come from the Helm values and a [ConfigMap](../deploy/values/quotes-api.yaml). Secrets come from [Secret Manager](../terraform/platform/secrets.tf). |
 | Horizontal autoscaling | Tested, adding pods | [autoscaling.yaml](../deploy/charts/web-service/templates/autoscaling.yaml) |
 | One global HTTPS load balancer with multi-cluster Services | Tested | [fleet.tf](../terraform/platform/fleet.tf) and [public-gateway](../deploy/charts/public-gateway/) |
 | Requests go to the nearest healthy cluster | Tested | [The first cloud session](first-cloud-session.md#what-the-pictures-prove) |
