@@ -15,6 +15,7 @@ from events_api.quotes_client import QuotesClient
 from events_api.settings import EventsSettings
 from events_api.storage import EventStorage
 from fastapi.testclient import TestClient
+from psycopg import sql
 from pydantic import ValidationError
 
 
@@ -166,6 +167,25 @@ def test_database_outage_gives_a_clear_answer(client: TestClient, settings: Even
 
 def test_schema_job_can_run_again(migration_settings) -> None:
     migrate(migration_settings)
+
+
+def test_schema_job_never_sends_the_password_itself(
+    migration_settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The database logs statements, so a password in a statement would end up in the logs.
+    real_execute = psycopg.Connection.execute
+    statements: list[str] = []
+
+    def execute(connection, query, *arguments, **options):
+        text = query.as_string(connection) if isinstance(query, sql.Composable) else str(query)
+        statements.append(text)
+        return real_execute(connection, query, *arguments, **options)
+
+    monkeypatch.setattr(psycopg.Connection, "execute", execute)
+    migrate(migration_settings)
+    account_statement = next(text for text in statements if "PASSWORD" in text)
+    assert "SCRAM-SHA-256$" in account_statement
+    assert not any(migration_settings.read_application_password() in text for text in statements)
 
 
 def test_schema_job_waits_for_a_database_that_is_not_reachable_yet(

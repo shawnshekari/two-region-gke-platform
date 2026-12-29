@@ -30,11 +30,18 @@ def _prepare_application_account(
 ) -> None:
     """Create the account, or update its password if it already exists."""
     user = sql.Identifier(settings.application_user)
-    password = sql.Literal(settings.read_application_password())
+    # The database logs statements like the one below. Only a one-way hash of the password is sent,
+    # so the password itself never appears in a log.
+    password_hash = connection.pgconn.encrypt_password(
+        settings.read_application_password().encode(),
+        settings.application_user.encode(),
+        b"scram-sha-256",
+    )
     exists = connection.execute(
         "SELECT 1 FROM pg_roles WHERE rolname = %s", (settings.application_user,)
     ).fetchone()
     action = sql.SQL("ALTER" if exists else "CREATE")
+    password = sql.Literal(password_hash.decode())
     connection.execute(sql.SQL("{} ROLE {} LOGIN PASSWORD {}").format(action, user, password))
 
 
