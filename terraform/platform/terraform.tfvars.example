@@ -1,0 +1,20 @@
+# Copy this file to terraform.tfvars and fill it in. Git ignores the copy, because it holds your
+# own address. The other settings, with their defaults, are in variables.tf.
+#
+# scripts/session_start.sh fills in project_id, attestor and notification_channel from the
+# foundation stack.
+
+# The public address of the computer that manages the clusters.
+admin_networks = { office = "203.0.113.7/32" }
+
+# For a temporary deployment, which has to be deleted again.
+protect_from_deletion = false
+
+# For a real service, use these and remove the line above.
+# regional_clusters = true
+# system_node_pool  = true
+# database_edition  = "ENTERPRISE_PLUS"
+# database_tier     = "db-perf-optimized-N-2"
+# database_standby  = true
+# database_replica  = true
+# domain_name       = "api.example.com"
