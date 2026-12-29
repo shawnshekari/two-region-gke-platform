@@ -5,6 +5,7 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import httpx
 import psycopg
 import pytest
 from events_api import migrate as migrate_module
@@ -68,6 +69,18 @@ def test_quote_is_stored_with_the_event(
     quote = (Decimal("71.25"), datetime(2026, 12, 28, tzinfo=UTC))
     monkeypatch.setattr(QuotesClient, "fetch", lambda _self, _symbol: quote)
     assert client.post("/events", json=new_event(symbol="SCHW")).json()["quote_price"] == "71.25"
+
+
+def test_event_with_an_unknown_symbol_is_kept(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    not_found = httpx.Response(404, request=httpx.Request("GET", "http://quotes-api/quote/NONE"))
+    monkeypatch.setattr(httpx.Client, "get", lambda *_arguments, **_options: not_found)
+    # The test sends a POST, so replacing GET only affects the call to quotes-api.
+    response = client.post("/events", json=new_event(symbol="NONE"))
+    assert response.status_code == 201
+    assert response.json()["quote_price"] is None
+    assert "does not know this symbol" in caplog.text
 
 
 @pytest.mark.parametrize("method_and_path", ["GET /events", "GET /events/stats", "POST /events"])

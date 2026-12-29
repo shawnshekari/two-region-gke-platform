@@ -43,6 +43,24 @@ def test_bad_symbols_are_rejected(symbol: str) -> None:
     assert make_client().get(f"/quote/{symbol}").status_code == 422
 
 
+def test_every_listed_symbol_has_a_quote() -> None:
+    client = make_client()
+    symbols = client.get("/quote").json()["symbols"]
+    assert {"AMD", "INTC", "SCHW"} <= symbols.keys()
+    assert {client.get(f"/quote/{symbol}").status_code for symbol in symbols} == {200}
+
+
+def test_an_unknown_symbol_is_refused_and_logged(caplog: pytest.LogCaptureFixture) -> None:
+    # A fault rate of 1 proves that a caller's mistake is not counted as a failure of ours.
+    assert make_client(fault_rate=1.0).get("/quote/none").status_code == 404
+    [entry] = [
+        record.fields
+        for record in caplog.records
+        if getattr(record, "fields", {}).get("kind") == "unknown_symbol"
+    ]
+    assert entry["symbol"] == "NONE"
+
+
 def test_fault_rate_makes_requests_fail_but_not_health_checks() -> None:
     client = make_client(fault_rate=1.0)
     assert client.get("/quote/SCHW").status_code == 503

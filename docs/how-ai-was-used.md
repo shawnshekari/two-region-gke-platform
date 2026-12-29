@@ -54,6 +54,8 @@ These problems were in the first AI-written plan and were fixed before any code 
 - Shawn then asked whether the deployment had to wait for those rules. The applications already
   did, but the job that prepares the database did not. It had been refused three times and had
   passed on its last allowed attempt.
+- Shawn tried the running service and noticed that it gave a price for a ticker that does not
+  exist. Unknown tickers are now refused, and counting them became an operational metric.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 

@@ -14,6 +14,7 @@ from service_common.telemetry import configure_tracing
 
 from quotes_api.pricing import price_at
 from quotes_api.settings import QuotesSettings
+from quotes_api.symbols import KNOWN_SYMBOLS
 
 logger = logging.getLogger(__name__)
 
@@ -50,15 +51,26 @@ def create_application(settings: QuotesSettings) -> FastAPI:
         # This service depends on nothing else, so it is ready as soon as it is running.
         return {"status": "ready"}
 
+    @app.get("/quote")
+    def list_symbols() -> dict[str, dict[str, str]]:
+        return {"symbols": KNOWN_SYMBOLS}
+
     @app.get("/quote/{symbol}")
     def get_quote(symbol: Annotated[str, Path(pattern="^[A-Za-z]{1,5}$")]) -> Quote:
+        normalised_symbol = symbol.upper()
+        if normalised_symbol not in KNOWN_SYMBOLS:
+            # The dashboard counts these lines. The pattern above keeps the symbol harmless.
+            logger.warning(
+                "Refused an unknown symbol",
+                extra={"fields": {"kind": "unknown_symbol", "symbol": normalised_symbol}},
+            )
+            raise HTTPException(404, "Unknown symbol. GET /quote lists the known ones.")
         if random.random() < settings.fault_rate:  # noqa: S311 - not used for security
             try:
                 raise SyntheticFaultError("This failure was requested through FAULT_RATE")
             except SyntheticFaultError as error:
                 logger.exception("Synthetic fault")
                 raise HTTPException(503, "The quote is temporarily unavailable.") from error
-        normalised_symbol = symbol.upper()
         price, as_of = price_at(normalised_symbol, datetime.now(tz=UTC))
         return Quote(symbol=normalised_symbol, price=price, as_of=as_of)
 

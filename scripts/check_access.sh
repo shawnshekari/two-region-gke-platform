@@ -61,6 +61,7 @@ expect_status "events-api with the right key" 200 --header "@${PROBE_FOLDER}/hea
 expect_status "events-api without a key" 401 "${BASE_URL}/events"
 expect_status "events-api with a wrong key" 401 --header "X-API-Key: wrong" "${BASE_URL}/events"
 expect_status "quotes-api needs no key" 200 "${BASE_URL}/quote/SCHW"
+expect_status "an unknown ticker is refused" 404 "${BASE_URL}/quote/NONE"
 expect_status "the CPU load page is not public" 404 "${BASE_URL}/load"
 expect_status "health pages are not public" 404 "${BASE_URL}/health/ready"
 

@@ -27,6 +27,12 @@ class QuotesClient:
             response = self._client.get(
                 f"/quote/{symbol}", headers={"X-Request-Id": request_id} if request_id else {}
             )
+            if response.status_code == httpx.codes.NOT_FOUND:
+                logger.warning(
+                    "quotes-api does not know this symbol, so the event is stored without a quote",
+                    extra={"fields": {"symbol": symbol}},
+                )
+                return None
             response.raise_for_status()
             quote = response.json()
             return Decimal(quote["price"]), datetime.fromisoformat(quote["as_of"])

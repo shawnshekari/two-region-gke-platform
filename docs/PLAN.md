@@ -133,6 +133,9 @@ Profiler's documentation lists as supported.
 - `GET /quote/{symbol}` calculates the price from the symbol and the current time only.
   Every pod in both clusters therefore gives the same answer. A random walk kept in
   memory is not allowed, because it would differ from pod to pod.
+- Only the symbols in a short, fixed list have quotes, and `GET /quote` returns the list. Any
+  other symbol gets a 404 and its own log entry, so that unknown symbols can be counted. They
+  are a caller's mistake, so they do not use up the error budget.
 - `FAULT_RATE` (default 0) makes a share of requests fail with a logged error, so that
   the error panels have something to show.
 - `GET /load?seconds=N` uses CPU so that autoscaling can be demonstrated. It is off by
@@ -338,7 +341,7 @@ could take an hour or more, and losing the region could lose up to a day of data
 | Error budget remaining | Cloud Monitoring |
 | Requests and errors by cluster and version | BigQuery |
 | Database connections and replica delay | Cloud Monitoring |
-| Blocked and refused requests | BigQuery |
+| Blocked and refused requests, including unknown tickers | BigQuery |
 
 The first four are the panels that the assignment requires.
 
@@ -358,6 +361,7 @@ is never committed and is deleted after the evidence is captured.
 | Call from `events-api` to `quotes-api` | Time spent in each service, and a Warning when the call fails | Cloud Trace and a BigQuery query |
 | Cloud Armor | Requests blocked, and by which rule | Dashboard |
 | API key | Requests refused with a 401 | Dashboard |
+| Ticker list | Requests for unknown tickers, and which ones | Dashboard and a BigQuery query |
 | Roles and access | Administrator changes, and changes that were refused | A BigQuery query on the audit log |
 | Network policies | Denied connections, with source and destination | A BigQuery query |
 | Image signing (Binary Authorization) | Deployments that were refused | A BigQuery query on the audit log |
