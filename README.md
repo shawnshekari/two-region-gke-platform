@@ -23,16 +23,16 @@ next. It is also available as [a single HTML file](docs/two-region-gke-report.ht
 
 ## Leadership summary
 
-**Recommendation.** Run both applications in two regions behind one address, with one shared database.
+**Recommendation.** I recommend running both applications in two regions behind one address, with one shared database.
 Losing a cluster should then cost about a minute, and a bad release can be undone without installing
-anything. Before real customers depend on it, test the failover and fix the slow responses described below.
+anything. Before real customers depend on it, I would test the failover and fix the slow responses described below.
 
-**What we know, and what we expect**
+**What I know, and what I expect**
 
 | | Measured on 2026-12-28 | Target or estimate |
 |---|---|---|
 | Correct answers during 45 minutes of generated traffic | 148,485 of 148,500 | |
-| Requests without a server error | 99.91%, mostly because of our own release tests | Target: 99.95% |
+| Requests without a server error | 99.91%, mostly because of my own release tests | Target: 99.95% |
 | Requests answered within 100 ms | 96.1% | Target: 99% |
 | Creating or removing the whole platform | About 8 minutes to create the infrastructure, 20 to remove it | |
 | Losing one cluster | Not tested | Estimate: about 1 minute, no data lost |
@@ -58,7 +58,7 @@ anything. Before real customers depend on it, test the failover and fix the slow
 
 Logs, traces and network traffic come on top and depend on the number of requests. Discounts for longer
 commitments are not included. The smaller test configuration would cost about $480 a month if it ran all the
-time. Our one session cost about $2.
+time. My one session cost about $2.
 
 **Who owns what**
 
@@ -71,12 +71,12 @@ time. Our one session cost about $2.
 
 **The top five risks**
 
-| Risk | What we would do |
+| Risk | What I would do |
 |---|---|
 | Failover has never been tested | Test it before launch, and then every three months |
 | Responses are too slow, and always in the second region for `events-api` | Find out where requests wait, and use fewer trips to the database |
 | Promoting the database needs a person and takes about 30 minutes | Practise it with the [runbook](docs/runbooks.md#regional-database-promotion). Consider a multi-region database if that is too long. |
-| Google's gateway controller stopped once, and we do not know why | Watch it with an alert, and open a case with Google |
+| Google's gateway controller stopped once, and I do not know why | Watch it with an alert, and open a case with Google |
 | Releases still start from an engineer's computer | Deploy from GitHub, without stored keys |
 
 **Rollout: about four weeks.** Building is no longer the slow part. The first session went from no
@@ -89,7 +89,7 @@ ends with a result and not with a date.
 | 2. Break it on purpose | Week 2 | Failover, database recovery and a bad release have been practised with the runbooks, and the recovery times are measured |
 | 3. Move customers over | Weeks 3 and 4 | Traffic has gone from 1% to 10%, 50% and 100%, and each step stayed within the error budget for a few days |
 
-The weeks are a proposal. They do not include the company's own security review and change approvals, which may
+The weeks are my proposal. They do not include the company's own security review and change approvals, which may
 take longer than the technical work.
 
 ## Architecture
