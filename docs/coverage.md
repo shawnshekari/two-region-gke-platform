@@ -1,6 +1,7 @@
 # Where each part of the assignment is covered
 
-This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can be read next to it.
+This page follows the order of Schwab's brief, so that both can be read side by side. The brief itself is not
+published here, because it belongs to Schwab.
 
 - **Tested**: it ran in Google Cloud on 2026-12-28.
 - **Written**: the code or configuration is complete, but that part was not tested in Google Cloud.

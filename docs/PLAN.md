@@ -1,7 +1,7 @@
 # PLAN — Schwab take-home assignment (GCP architecture)
 
 First planned 2026-12-28 and rewritten the same day after a review against
-`ASSIGNMENT.md`. This version replaces the earlier one completely.
+Schwab's brief. This version replaces the earlier one completely.
 
 How to read this file: **DECIDED** items are settled. **OPEN** items need Shawn's explicit
 call before any code depends on them. When an OPEN item is decided, move it into DECIDED
@@ -19,7 +19,7 @@ Schwab grades the repository only. Nobody will deploy it, and nothing has to be 
 when they read it. The repository therefore has to prove every claim by itself, with
 readable code, clear documents, and evidence captured from a real deployment.
 
-| Graded item in ASSIGNMENT.md | What the repository will contain |
+| Graded item in the brief | What the repository will contain |
 |---|---|
 | Working cluster with accessible application endpoint | Screenshots and command output from two real GKE clusters behind one public HTTPS address |
 | Screenshot or export of Grafana dashboard | Both: a screenshot and the exported dashboard JSON |
@@ -85,7 +85,8 @@ everything that costs money, and submit the repository.
     - **Descriptive, readable names** with no cryptic abbreviations.
     - **Concise comments in every file** that say what it does and why.
     - **Optimise for reliability, then serviceability, then speed**, in that order.
-12. **`ASSIGNMENT.md` stays exactly as Schwab wrote it.**
+12. **Schwab's brief is not published.** It is their text, and it does not say that it may be shared.
+    Shawn decided to remove it from the files and from the git history before publishing. (2026-12-28)
 13. **Diagrams are Mermaid in markdown, with PNG exports** in `docs/assets/diagrams/`.
 14. **AI use is part of what Schwab is assessing,** so `docs/how-ai-was-used.md` is a
     deliverable. Update its phase record at the end of every phase with what the AI
@@ -588,7 +589,6 @@ analysis. This was the plan:
 ## Repository layout
 
 ```
-├── ASSIGNMENT.md            (Schwab's original, unmodified)
 ├── README.md                (leadership summary, diagram, links to evidence)
 ├── Makefile
 ├── apps/

@@ -2,7 +2,7 @@
 
 Two web applications run on two GKE clusters in two regions, behind one global HTTPS load
 balancer. Logs go to BigQuery, dashboards are in Grafana Cloud, and Terraform builds all
-of it. The original brief is in [ASSIGNMENT.md](ASSIGNMENT.md).
+of it. The original brief belongs to Schwab and is not published here.
 
 **Reviewing with a checklist?** [docs/coverage.md](docs/coverage.md) goes through the assignment in its own
 order, and says for each item where it is and whether it was tested.
