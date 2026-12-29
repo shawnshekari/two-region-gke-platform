@@ -577,12 +577,12 @@ analysis. This was the plan:
 - [ ] `docs/PLAN.md` and `docs/troubleshooting-log.md` are included, because they show how the
       AI was directed. Read both once more as a reviewer would.
 - [x] `docs/how-ai-was-used.md` has an entry for every phase and its lessons are written.
-- [ ] Every commit in the history passes the same search, and the repository is then pushed
+- [x] Every commit in the history passes the same search, and the repository is then pushed
       to a new public GitHub repository.
 - [ ] Every link, diagram and image works when the repository is viewed on GitHub.
-- [ ] GitHub Pages is turned on, so that the HTML report opens as a web page, and the README links to
+- [x] GitHub Pages is turned on, so that the HTML report opens as a web page, and the README links to
       that page. GitHub itself only shows the code of an HTML file.
-- [ ] The numbers in the report (HTML and PDF) are the same as in the README.
+- [x] The numbers in the report (HTML and PDF) are the same as in the README.
 - [ ] Shawn has read every document and can explain every decision without notes.
 - [ ] The Grafana key is deleted and the final leftover check is clean.
 
