@@ -1,12 +1,14 @@
-+----------+------------+------------------------------------------------------------------------------+-------+---------------------+
-| severity |  service   |                                   message                                    | times |      last_seen      |
-+----------+------------+------------------------------------------------------------------------------+-------+---------------------+
-| ERROR    | quotes-api | Synthetic fault                                                              |    85 | 2026-12-29 00:43:20 |
-| WARNING  | quotes-api | Refused an unknown symbol                                                    |    13 | 2026-12-29 00:43:20 |
-| WARNING  | quotes-api | The CPU load endpoint is on. Use it only for autoscaling tests.              |     8 | 2026-12-29 00:42:41 |
-| WARNING  | events-api | Refused a request without a valid API key                                    |     6 | 2026-12-29 00:43:19 |
-| WARNING  | quotes-api | Rejected invalid input                                                       |     6 | 2026-12-29 00:43:19 |
-| WARNING  | events-api | No quote was available, so the event is stored without one                   |     5 | 2026-12-29 00:43:20 |
-| WARNING  | events-api | quotes-api does not know this symbol, so the event is stored without a quote |     4 | 2026-12-29 00:43:20 |
-| WARNING  | quotes-api | Refused a test transaction with a wrong key                                  |     2 | 2026-12-29 00:43:19 |
-+----------+------------+------------------------------------------------------------------------------+-------+---------------------+
++----------+------------+------------------------------------------------------------------------------------------------------------------------+-------+---------------------+
+| severity |  service   |                                                        message                                                         | times |      last_seen      |
++----------+------------+------------------------------------------------------------------------------------------------------------------------+-------+---------------------+
+| WARNING  | quotes-api | Refused an unknown symbol                                                                                              |  1522 | 2026-12-29 03:39:57 |
+| WARNING  | events-api | Refused a request without a valid API key                                                                              |  1519 | 2026-12-29 03:39:57 |
+| ERROR    | quotes-api | Synthetic fault                                                                                                        |    85 | 2026-12-29 00:43:20 |
+| WARNING  | quotes-api | httplib2 transport does not support per-request timeout. Set the timeout when constructing the httplib2.Http instance. |    44 | 2026-12-29 03:35:07 |
+| WARNING  | events-api | httplib2 transport does not support per-request timeout. Set the timeout when constructing the httplib2.Http instance. |    38 | 2026-12-29 03:17:23 |
+| WARNING  | quotes-api | The CPU load endpoint is on. Use it only for autoscaling tests.                                                        |    18 | 2026-12-29 03:35:08 |
+| WARNING  | quotes-api | Rejected invalid input                                                                                                 |     6 | 2026-12-29 00:43:19 |
+| WARNING  | events-api | No quote was available, so the event is stored without one                                                             |     5 | 2026-12-29 00:43:20 |
+| WARNING  | events-api | quotes-api does not know this symbol, so the event is stored without a quote                                           |     4 | 2026-12-29 00:43:20 |
+| WARNING  | quotes-api | Refused a test transaction with a wrong key                                                                            |     2 | 2026-12-29 00:43:19 |
++----------+------------+------------------------------------------------------------------------------------------------------------------------+-------+---------------------+

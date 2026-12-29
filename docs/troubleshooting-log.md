@@ -181,3 +181,19 @@ In the end all 7,621 lines arrived, and the totals match the original files.
 
 **Lesson.** A query that runs and returns believable numbers proves nothing about missing data.
 Compare the number of rows with the source before trusting a dashboard.
+
+## 2026-12-28 — The first session in Google Cloud
+
+Six faults appeared during the first real session. [The page about that session](first-cloud-session.md)
+describes the evidence and the diagnosis of each one. This is the short version.
+
+| What broke | Cause | Fix | Lesson |
+|---|---|---|---|
+| Images could not be signed | Google's command had changed, and our script hid the error message | It uses the current command and shows the message | Never hide the error of a command that can fail |
+| Nothing could be installed in the new clusters | They started without machines | They start with machines, and the script waits for them | "Created" does not mean "ready" |
+| The public address did not work for 36 minutes | Google's gateway controller had stopped. We do not know why. | The feature was switched off and on again | Check each step of the path, and look for the part that has gone silent |
+| 120 errors used up the error budget | The release script tested a new version before Google had connected it | It asks Google first | Tests that use the public address count like customers |
+| Release steps passed without testing the new version | Google moves traffic in minutes, and the script waited one minute | A step counts only when the new version answers its share | A check must prove that it tested the right thing |
+| The teardown could not see what was left | A search pattern without quotation marks made Google's command crash | The pattern is fixed, and a test rejects the mistake | A stand-in that accepts everything hides faults |
+
+Two problems are not solved yet: the likely but unproven cause of one crash, and too many slow responses.

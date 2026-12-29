@@ -68,6 +68,13 @@ These problems were in the first AI-written plan and were fixed before any code 
   they were for. Each one now says what it does and why, and often where to look when it fails.
 - Claude proposed to have its own work reviewed by a new Claude session. Shawn pointed out that it
   would probably make the same errors and miss them, and dropped the rule.
+- During the first cloud session, Shawn watched the Google Cloud console while Claude read the logs.
+  When the public address did not work, Shawn asked Google's own assistant, Gemini, for a second opinion.
+  It suggested the same restart as Claude, and that solved it.
+- Shawn's screenshots showed gaps that Claude had missed: an alert that led to a runbook that did not
+  exist, no alert for slow responses, and sample errors that had been sent three times.
+- Claude had planned to cause an incident on purpose. Shawn decided that the real faults of the evening
+  already told a better story, and left it out.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 
@@ -80,6 +87,7 @@ These problems were in the first AI-written plan and were fixed before any code 
 | 2. Applications | Both services, 87 tests, a regression test, automatic checks for GitHub, the Helm charts, and the release and rollback scripts | The tests found that the application's database account was not allowed to connect. The first deployment showed that phase 1 had missed a network fault: some connections failed, and network policies were not always enforced. The database job nearly failed a release because it did not wait for its network rules. The release script counted ready pods without checking their version, so it could have released an older version by mistake. All four were AI mistakes or gaps, and all are fixed and tested. |
 | 3. Terraform foundation | The Terraform for access, images, log exports, service targets and the budget, with its own tests, and six queries | Creating it worked the first time. Checking the results found two AI mistakes. The queries counted some log lines twice, because BigQuery can receive a line more than once. One permission had been granted six times, so removing one log export would have stopped the other five. Both are fixed. The first query results also looked believable but were based on less than half of the log lines. Comparing them with the original files showed it. |
 | 4. Terraform platform | The Terraform for the clusters, network, database, address and firewall, and the scripts that start and end a session. Nothing was created. | The checks found AI mistakes before they could cost money. A logging setting that the security scan recommends would have written the database password into the logs, because of how the schema job set it. The script that starts a session would have stopped after about 20 minutes, when it handed over to the next script. A change to the release script made it wait the full time limit before it refused a broken version, which would have been 15 paid minutes in Google Cloud. The first teardown script tried only once, and could have mistaken a missing answer from Google for "nothing is left". All are fixed and have tests. |
+| 5. First cloud session | The session itself: creation, 45 minutes of traffic, the diagnosis of each fault, the teardown, and the [page about it](first-cloud-session.md) | The simulated tests had passed, but the first real run found five faults in the AI's scripts. The worst two: the release script caused 120 errors with its own test requests, which used up the error budget, and two of its release steps passed although the new version had not answered a single request. Claude also first doubled the pods of the wrong application when it looked for the cause of slow responses. All five are fixed. The slow responses are not fully explained. |
 
 ## What we learned
 

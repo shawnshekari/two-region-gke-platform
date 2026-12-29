@@ -8,8 +8,9 @@ call before any code depends on them. When an OPEN item is decided, move it into
 with a date.
 
 **Status: approved by Shawn on 2026-12-28. Phases 1 to 4 were built the same day and are
-committed. The foundation exists in Google Cloud. The platform has been planned
-but never created. Phase 5 needs Shawn's go-ahead for each session.**
+committed. The foundation exists in Google Cloud. Session A of phase 5 is done: the platform was
+created, used and completely deleted (`docs/first-cloud-session.md`). Sessions B and C each need
+Shawn's go-ahead.**
 
 ## What we are submitting
 
@@ -267,6 +268,9 @@ Shawn set these on 2026-12-28. The first proposal was 99.9% and 300 ms.
   report what we measure, and change either the design or the target if it does. Locally, one
   event in 43 took 510 ms, because a connection to `quotes-api` timed out. 6,000 test connections
   afterwards showed no delay, so the cause is not known. Session B must watch for it.
+- **Measured in session A:** both targets were missed, with 99.91% and 96.1%. `events-api` took more
+  than 100 ms for all 170 requests that the second region answered. `docs/first-cloud-session.md`
+  explains why.
 - [Google promises](https://cloud.google.com/sql/sla) 99.95% for the Enterprise edition of
   Cloud SQL with a standby. That is the same as our target, so the database alone could use up
   the whole budget of `events-api`. The Enterprise Plus edition promises 99.99% and would be the
@@ -440,7 +444,7 @@ is one of the discussion topics in `docs/design-decisions.md`.
 
 | Session | Date | Purpose | Actual cost |
 |---|---|---|---|
-| — | — | No sessions yet | $0.00 |
+| A | 2026-12-28, 6:06 to 8:03 PM | Create, test and delete the platform for the first time | About $1.30 to $2.00, estimated. Google's bill was not available yet. |
 
 ## Phases
 
@@ -485,7 +489,10 @@ Save everything in `docs/evidence/` with the date and the command that produced 
 **Before every session:** the first log lines of a new table can go missing. Send some traffic, wait
 ten minutes, and compare the row count with the source before capturing any evidence.
 
-**Session A: the first dashboards**
+**Session A: the first dashboards** (done, see `docs/first-cloud-session.md`)
+
+Shawn left out the planned incident during the session, because the real faults made a better
+analysis. The incident and its write-up move to session B. This was the plan:
 - run `scripts/demo_traffic.py` for about 40 minutes. Every caption says that this traffic was
   generated.
 - the two service targets with their error budgets. Take this one first, while all is well.
@@ -512,7 +519,11 @@ ten minutes, and compare the row count with the source before capturing any evid
   **primary** cluster are taken down, showing how long the secondary cluster took to take
   over and that it carried the whole load without raising the error rate
 - a blue/green release under steady traffic, showing each step and no failed requests
-- a bad release: already covered by the incident in session A
+- a bad release, moved here from session A: the fast burn alert arrives by email, and the rollback
+  works. Allow about 15 minutes, because Google needs several minutes for each change of traffic.
+- the corrected release steps, which wait until the new version gets its share of the traffic
+- the response time under steady traffic, changing one thing at a time
+- the uptime alert must start only after the address works
 - the same events returned by both clusters
 - autoscaling adding and removing pods
 - Cloud Armor blocking a harmless test request that matches a WAF rule

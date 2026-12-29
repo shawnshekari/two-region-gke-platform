@@ -53,9 +53,12 @@ save the results: `scripts/run_queries.sh PROJECT_ID`.
 | `05_warnings_and_errors` | What went wrong most often? |
 | `06_requests_by_cluster` | Which cluster answered, minute by minute? |
 
-**The current results are samples.** They come from real log lines of the local test cluster, sent
-through the real export. All 7,621 lines arrived, and the totals match the original files. That is why the cluster is called `local-test`. The GKE sessions will
-replace them. The dashboard and the queries for the other exports are added then too.
+**The results come from the first session on GKE,** on 2026-12-28, with
+[generated traffic](first-cloud-session.md). They also contain a small number of older test lines:
+versions 1.0.0 and 1.1.0, the 85 errors, and all unknown tickers except `ZZZZ`. Those came from the
+local test cluster and were sent through the real export before any GKE cluster existed.
+
+The dashboard and the queries for the other exports are not written yet.
 
 ## Two things to know about exported logs
 

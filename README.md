@@ -4,8 +4,9 @@ Two web applications run on two GKE clusters in two regions, behind one global H
 balancer. Logs go to BigQuery, dashboards are in Grafana Cloud, and Terraform builds all
 of it. The original brief is in [ASSIGNMENT.md](ASSIGNMENT.md).
 
-> **Status: in progress.** The design is written, and both applications work in the local
-> test cluster. The Terraform and the evidence from Google Cloud do not exist yet.
+> **Status: in progress.** Terraform has created the whole platform in Google Cloud, and removed it
+> again. [The first session](docs/first-cloud-session.md) shows it running, with pictures, and
+> explains what broke. The dashboard and the leadership summary are not written yet.
 
 ## Leadership summary
 
@@ -21,14 +22,15 @@ The diagram and the full request path are in [docs/architecture.md](docs/archite
 
 | Deliverable | Location | Status |
 |---|---|---|
-| Working cluster with accessible endpoint | `docs/evidence/` | Not started |
+| Working cluster with accessible endpoint | [docs/first-cloud-session.md](docs/first-cloud-session.md) | First session done |
 | Grafana dashboard screenshot and export | `docs/assets/` and `dashboards/` | Not started |
-| Sample BigQuery queries with results | `queries/` | Not started |
-| Troubleshooting scenario | `docs/troubleshooting.md` | Issue chosen, write-up not started |
-| Terraform | `terraform/` | Not started |
+| Sample BigQuery queries with results | [queries/](queries/) | Six queries, with results from GKE |
+| Troubleshooting scenario | [docs/first-cloud-session.md](docs/first-cloud-session.md#what-broke-and-how-we-found-out), and the [full log](docs/troubleshooting-log.md) | Written |
+| Runbooks | [docs/runbooks.md](docs/runbooks.md) | Written, mostly not tried yet |
+| Terraform | [terraform/](terraform/) | Created and removed once |
 | Architecture diagram | [docs/architecture.md](docs/architecture.md) | Draft |
-| Setup instructions | [docs/setup.md](docs/setup.md) | Outline |
-| BigQuery schema | [docs/bigquery.md](docs/bigquery.md) | Outline |
+| Setup instructions | [docs/setup.md](docs/setup.md) | The main steps are written |
+| BigQuery schema | [docs/bigquery.md](docs/bigquery.md) | Written |
 | Design decisions | [docs/design-decisions.md](docs/design-decisions.md) | Draft |
 | How AI was used | [docs/how-ai-was-used.md](docs/how-ai-was-used.md) | Updated each phase |
 
