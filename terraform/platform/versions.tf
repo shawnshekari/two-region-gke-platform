@@ -19,6 +19,7 @@ terraform {
   }
 }
 
+# Works in our project, and counts all requests to Google against that project.
 provider "google" {
   project               = var.project_id
   region                = local.primary_region

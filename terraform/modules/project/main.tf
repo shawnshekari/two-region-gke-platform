@@ -36,11 +36,13 @@ variable "billing_account" {
   type        = string
 }
 
+# The folder. Company-wide rules can be set on it, and every project inside inherits them.
 resource "google_folder" "this" {
   display_name = var.folder_name
   parent       = "organizations/${var.organization_id}"
 }
 
+# The project, connected to the account that pays for it.
 resource "google_project" "this" {
   #checkov:skip=CKV2_GCP_5:Logs of who read data are discussed in docs/design-decisions.md.
   name            = var.project_id

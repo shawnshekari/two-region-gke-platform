@@ -1,6 +1,7 @@
 # The service targets, the error budget, and the alerts that say how fast it is being used.
 # They measure what customers see, at the load balancer.
 
+# Where all alerts and budget warnings go. The platform stack uses the same channel.
 resource "google_monitoring_notification_channel" "email" {
   display_name = "Alerts by email"
   type         = "email"
@@ -8,6 +9,8 @@ resource "google_monitoring_notification_channel" "email" {
   depends_on   = [google_project_service.required]
 }
 
+# Groups the targets below under one name in Cloud Monitoring. It covers both applications, because
+# customers see one address.
 resource "google_monitoring_custom_service" "public_api" {
   service_id   = "public-api"
   display_name = "Public API"
@@ -61,6 +64,7 @@ resource "google_monitoring_slo" "latency" {
   }
 }
 
+# How fast the error budget may be used before somebody is told.
 locals {
   # A burn rate of 1 uses up exactly the whole budget in 30 days. Each alert looks at a long
   # period, to ignore short spikes, and at a short one, to clear soon after the problem ends.
@@ -76,6 +80,7 @@ locals {
   }
 }
 
+# Two alerts, fast and slow. Each one fires only when both of its periods are above the limit.
 resource "google_monitoring_alert_policy" "error_budget" {
   for_each = local.burn_alerts
 

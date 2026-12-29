@@ -64,6 +64,8 @@ These problems were in the first AI-written plan and were fixed before any code 
   fallbacks were silent. For example, an invalid price from `quotes-api` would have been stored.
 - Shawn set the service targets at 99.95% and 100 ms, which are stricter than the AI's proposal of
   99.9% and 300 ms. The plan now says openly which parts of the design may not reach them.
+- Shawn reviewed the Terraform and found it light on comments. Half of the blocks did not say what
+  they were for. Each one now says what it does and why, and often where to look when it fails.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 

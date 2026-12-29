@@ -1,6 +1,7 @@
 # Alerts about things that only exist during a session. The two alerts on the error budget are in
 # the foundation stack.
 
+# Google requests one quote every minute from several places in the world, just as a customer would.
 resource "google_monitoring_uptime_check_config" "public" {
   display_name = "Public address"
   timeout      = "10s"

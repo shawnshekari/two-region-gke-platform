@@ -1,5 +1,7 @@
 # Uses an existing project unless new_project is set, and switches on the services we need.
 
+# Creates a new folder and project. It is off by default, because it needs an organization and the
+# project for this assignment belongs to a person.
 module "project" {
   source = "../modules/project"
   count  = var.new_project == null ? 0 : 1
@@ -10,11 +12,13 @@ module "project" {
   billing_account = var.billing_account
 }
 
+# Looks up the project's number, which some settings need instead of its name.
 data "google_project" "current" {
   project_id = var.project_id
   depends_on = [module.project]
 }
 
+# The Google services that both stacks use.
 locals {
   # The platform stack needs some of these. They are all here, because a service that was just
   # switched on can take minutes before it works.
@@ -47,6 +51,8 @@ locals {
   ])
 }
 
+# Switches each service on. An error that says "API has not been used" means that one is missing
+# here.
 resource "google_project_service" "required" {
   for_each = local.services
 

@@ -1,6 +1,8 @@
 # Copies the logs that we analyse to BigQuery, and keeps all of them in one central bucket.
 # Cloud Logging creates the BigQuery tables and columns itself, one table for each log name.
 
+# Which logs are exported. If something is missing in BigQuery, test its filter in the Logs
+# Explorer.
 locals {
   # Each export has its own filter, so that one of them can change without touching the others.
   log_exports = {
@@ -32,6 +34,7 @@ locals {
   }
 }
 
+# The place in BigQuery where all exported logs arrive. The queries and the dashboard read from it.
 resource "google_bigquery_dataset" "logs" {
   #checkov:skip=CKV_GCP_81:Google encrypts the logs with its own keys. They hold no customer data.
   dataset_id  = "platform_logs"
@@ -43,6 +46,8 @@ resource "google_bigquery_dataset" "logs" {
   depends_on                      = [google_project_service.required]
 }
 
+# The exports themselves, one for each filter above. A new one can miss log lines in its first
+# minutes, without any error.
 resource "google_logging_project_sink" "bigquery" {
   for_each = local.log_exports
 
@@ -65,6 +70,8 @@ resource "google_bigquery_dataset_iam_member" "log_writer" {
   member     = google_logging_project_sink.bigquery["applications"].writer_identity
 }
 
+# A second copy that can be searched in the Logs Explorer. BigQuery is better for counting, and this
+# is better for reading single lines during an incident.
 resource "google_logging_project_bucket_config" "central" {
   project        = var.project_id
   location       = "global"
@@ -74,6 +81,7 @@ resource "google_logging_project_bucket_config" "central" {
   depends_on     = [google_project_service.required]
 }
 
+# Fills that bucket with everything that any of the filters above selects.
 resource "google_logging_project_sink" "central" {
   name                   = "central-bucket"
   destination            = "logging.googleapis.com/${google_logging_project_bucket_config.central.id}"

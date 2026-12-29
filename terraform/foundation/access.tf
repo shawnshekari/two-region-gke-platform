@@ -1,5 +1,7 @@
-# Who may do what. docs/PLAN.md explains the four roles under "Access control".
+# Who may do what in Google Cloud. docs/PLAN.md explains the four roles under "Access control".
 
+# The rights of each role, and the lists that the grants below are built from. To change what a role
+# may do, edit role_permissions. To change who holds a role, set role_members in terraform.tfvars.
 locals {
   # Rights in the whole project. Rights on a single dataset or key are further down.
   role_permissions = {
@@ -36,6 +38,7 @@ locals {
       "roles/container.developer",
     ]
   }
+  # One entry for each pair of role and right, such as "dev roles/logging.viewer".
   project_grants = merge([
     for role, permissions in local.role_permissions : {
       for permission in permissions : "${role} ${permission}" => { role = role, permission = permission }
@@ -53,6 +56,7 @@ locals {
   holder_names = {
     for role in keys(local.role_permissions) : role => concat(["test account"], lookup(var.role_members, role, []))
   }
+  # One entry for each pair and each person or account that holds the role.
   member_grants = merge([
     for name, grant in local.project_grants : {
       for position, holder in local.holder_names[grant.role] :
@@ -70,6 +74,8 @@ resource "google_service_account" "role" {
   depends_on   = [google_project_service.required]
 }
 
+# Lets the people in role_testers act as a role for a short time, to prove what it can and cannot
+# do.
 resource "google_service_account_iam_member" "tester" {
   for_each = {
     for pair in setproduct(keys(local.role_permissions), var.role_testers) :
@@ -81,6 +87,8 @@ resource "google_service_account_iam_member" "tester" {
   member             = each.value.tester
 }
 
+# Gives every holder of a role the rights of that role in this project. If somebody is refused
+# something, look here first: the names in the plan show the role, the right and the person.
 resource "google_project_iam_member" "role" {
   for_each = local.member_grants
 
@@ -103,6 +111,7 @@ resource "google_project_iam_custom_role" "database_failover" {
   depends_on = [google_project_service.required]
 }
 
+# Gives that right to SREs, who run the failovers. Developers and CI/CD do not get it.
 resource "google_project_iam_member" "database_failover" {
   for_each = { for position, holder in local.holder_names.sre : holder => position }
 

@@ -1,6 +1,7 @@
 # Connects the clusters, so that one global load balancer can send requests to all of them.
 # scripts/session_start.sh then creates the load balancer itself through Kubernetes.
 
+# Names of accounts that Google and Kubernetes create. The grants below and in secrets.tf use them.
 locals {
   # Kubernetes accounts of the applications, as Google Cloud sees them. They are the same in all
   # clusters, because the clusters share one identity pool.
@@ -15,14 +16,16 @@ locals {
   project_number = data.google_project.current.number
 }
 
-# Makes a service of one cluster known to the others.
+# Multi-cluster Services: joins the pods of one application in all clusters into one group, which the
+# load balancer can send requests to.
 resource "google_gke_hub_feature" "multi_cluster_services" {
   name       = "multiclusterservicediscovery"
   location   = "global"
   depends_on = [google_container_cluster.apps]
 }
 
-# Creates the load balancer. It reads its settings only from the primary cluster.
+# Multi-cluster Gateway: creates the load balancer. It reads its settings only from the primary
+# cluster. If the public address does not work, run kubectl describe gateway there.
 resource "google_gke_hub_feature" "multi_cluster_gateway" {
   name     = "multiclusteringress"
   location = "global"
@@ -37,8 +40,9 @@ resource "google_gke_hub_feature" "multi_cluster_gateway" {
   depends_on = [google_gke_hub_feature.multi_cluster_services]
 }
 
-# The rights that Google documents for these two features. Google creates both accounts when the
-# features are switched on.
+# The next three are the rights that Google documents for these features. Google creates the accounts
+# when a feature is switched on, so each grant has to wait for its feature. This one lets a program
+# inside each cluster read the network settings.
 resource "google_project_iam_member" "multi_cluster_importer" {
   project    = var.project_id
   role       = "roles/compute.networkViewer"
@@ -46,6 +50,7 @@ resource "google_project_iam_member" "multi_cluster_importer" {
   depends_on = [google_container_cluster.apps]
 }
 
+# Lets the first feature open the network paths between the load balancer and the pods.
 resource "google_project_iam_member" "multi_cluster_services" {
   project    = var.project_id
   role       = "roles/multiclusterservicediscovery.serviceAgent"
@@ -53,6 +58,8 @@ resource "google_project_iam_member" "multi_cluster_services" {
   depends_on = [google_gke_hub_feature.multi_cluster_services]
 }
 
+# Lets the second feature read our routes and services from the clusters. The right is broad, but it
+# is the one that Google requires.
 resource "google_project_iam_member" "multi_cluster_gateway" {
   #checkov:skip=CKV_GCP_42:Google's gateway service needs this documented right to work.
   project    = var.project_id

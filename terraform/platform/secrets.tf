@@ -1,6 +1,7 @@
 # Passwords and keys. Terraform creates each one and stores it in Secret Manager, but never
 # writes it to its own state file.
 
+# The list of secrets, and the grants that follow from it.
 locals {
   # Who may read each secret. Everyone else, including Ops, is refused.
   secrets = {
@@ -17,6 +18,8 @@ locals {
   ]...)
 }
 
+# Invents the values. "Ephemeral" means that Terraform forgets them after the run. It invents new
+# ones each time, but only uses them when the version number below changes.
 ephemeral "random_password" "secret" {
   for_each = local.secrets
 
@@ -25,6 +28,7 @@ ephemeral "random_password" "secret" {
   special = false
 }
 
+# An entry in Secret Manager for each secret. Google keeps copies in several regions.
 resource "google_secret_manager_secret" "secret" {
   for_each = local.secrets
 
@@ -34,7 +38,7 @@ resource "google_secret_manager_secret" "secret" {
   }
 }
 
-# Increase the number to replace all of the values.
+# Stores the values. To replace all of them, increase the version number.
 resource "google_secret_manager_secret_version" "secret" {
   for_each = local.secrets
 
@@ -43,6 +47,8 @@ resource "google_secret_manager_secret_version" "secret" {
   secret_data_wo_version = 1
 }
 
+# Lets each application read its own secrets and no others. If a pod hangs in ContainerCreating with
+# a message about secrets, check these grants.
 resource "google_secret_manager_secret_iam_member" "application" {
   for_each = local.secret_readers
 

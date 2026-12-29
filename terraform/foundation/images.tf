@@ -1,5 +1,6 @@
 # Where container images are stored, and the signature that proves they are ours.
 
+# The store for our container images. The clusters download both applications from here.
 resource "google_artifact_registry_repository" "images" {
   #checkov:skip=CKV_GCP_84:Google encrypts the images with its own keys. They hold no secrets.
   location      = var.multi_region
@@ -32,6 +33,8 @@ resource "google_kms_key_ring" "signing" {
   depends_on = [google_project_service.required]
 }
 
+# The key that signs images. Google keeps the secret half and never hands it out, so it cannot leak
+# from a laptop or a build machine.
 resource "google_kms_crypto_key" "image_signer" {
   name     = "image-signer"
   key_ring = google_kms_key_ring.signing.id
@@ -48,10 +51,12 @@ resource "google_kms_crypto_key" "image_signer" {
   }
 }
 
+# Reads the public half of the key. The attestor below needs it to check signatures.
 data "google_kms_crypto_key_version" "image_signer" {
   crypto_key = google_kms_crypto_key.image_signer.id
 }
 
+# The label that every signature is filed under. Google requires one for each attestor.
 resource "google_container_analysis_note" "image_signer" {
   name = "built-by-ci-cd"
   attestation_authority {
@@ -87,6 +92,7 @@ resource "google_kms_crypto_key_iam_member" "image_signer" {
   member        = local.role_holders.ci-cd[each.value]
 }
 
+# Signing needs four rights in total. This one lets CI/CD look up the attestor.
 resource "google_binary_authorization_attestor_iam_member" "image_signer" {
   for_each = { for position, holder in local.holder_names.ci-cd : holder => position }
 
@@ -95,6 +101,7 @@ resource "google_binary_authorization_attestor_iam_member" "image_signer" {
   member   = local.role_holders.ci-cd[each.value]
 }
 
+# This one lets CI/CD file a signature under the label.
 resource "google_container_analysis_note_iam_member" "image_signer" {
   for_each = { for position, holder in local.holder_names.ci-cd : holder => position }
 
@@ -103,6 +110,8 @@ resource "google_container_analysis_note_iam_member" "image_signer" {
   member = local.role_holders.ci-cd[each.value]
 }
 
+# This one lets CI/CD store the finished signature. If publish_images.sh cannot sign, check all
+# four.
 resource "google_project_iam_member" "attestation_writer" {
   for_each = { for position, holder in local.holder_names.ci-cd : holder => position }
 

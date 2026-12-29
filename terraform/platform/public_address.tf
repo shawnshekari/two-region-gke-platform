@@ -1,5 +1,7 @@
 # What the internet sees: one address, its certificate, and the firewall in front of it.
 
+# The fixed address of the load balancer. It is created here and not by Kubernetes, because the
+# certificate has to contain it.
 resource "google_compute_global_address" "public" {
   name = "public-gateway"
 }
@@ -13,6 +15,8 @@ ephemeral "tls_private_key" "public" {
   ecdsa_curve = "P256"
 }
 
+# Keeps the certificate's private key in Secret Manager, for the same reason as our passwords: it
+# must not appear in Terraform's state file.
 resource "google_secret_manager_secret" "certificate_key" {
   count = var.domain_name == null ? 1 : 0
 
@@ -22,6 +26,7 @@ resource "google_secret_manager_secret" "certificate_key" {
   }
 }
 
+# The key itself, inside that entry.
 resource "google_secret_manager_secret_version" "certificate_key" {
   count = var.domain_name == null ? 1 : 0
 
@@ -38,6 +43,7 @@ ephemeral "google_secret_manager_secret_version" "certificate_key" {
   version = google_secret_manager_secret_version.certificate_key[0].version
 }
 
+# The certificate. It is valid for 30 days, which is longer than any session.
 resource "tls_self_signed_cert" "public" {
   count = var.domain_name == null ? 1 : 0
 
@@ -51,6 +57,7 @@ resource "tls_self_signed_cert" "public" {
   }
 }
 
+# Uploads the certificate and its key, so that the load balancer can use them.
 resource "google_compute_ssl_certificate" "self_signed" {
   count = var.domain_name == null ? 1 : 0
 
@@ -72,6 +79,7 @@ resource "google_dns_managed_zone" "public" {
   }
 }
 
+# Points the name at our address.
 resource "google_dns_record_set" "public" {
   count = var.domain_name == null ? 0 : 1
 
@@ -82,6 +90,7 @@ resource "google_dns_record_set" "public" {
   rrdatas      = [google_compute_global_address.public.address]
 }
 
+# Google issues this certificate only after the name points at our address, which can take an hour.
 resource "google_compute_managed_ssl_certificate" "public" {
   count = var.domain_name == null ? 0 : 1
 
@@ -91,12 +100,15 @@ resource "google_compute_managed_ssl_certificate" "public" {
   }
 }
 
+# Refuses old versions of TLS, the encryption behind HTTPS, because they can be broken.
 resource "google_compute_ssl_policy" "public" {
   name            = "public-gateway"
   profile         = "MODERN"
   min_tls_version = "TLS_1_2"
 }
 
+# Which known attacks are blocked. If a normal request gets a 403, the load balancer's log names the
+# rule that blocked it.
 locals {
   # Google maintains these rule sets. Sensitivity 1 has the fewest false alarms.
   attack_rules = {
@@ -138,6 +150,7 @@ resource "google_compute_security_policy" "public" {
     }
   }
 
+  # Protects against one caller who sends far too much. Requests above the limit get a 429.
   rule {
     action      = "throttle"
     priority    = 2000

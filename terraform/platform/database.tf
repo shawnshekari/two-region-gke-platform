@@ -1,5 +1,6 @@
 # The one database that all pods in all clusters share.
 
+# Settings of PostgreSQL itself. Both the primary and the replica use them.
 locals {
   database_flags = {
     # Records who connects, what waits, what is slow, and every change to the structure.
@@ -14,12 +15,15 @@ locals {
   }
 }
 
-# Google does not allow the name of a deleted database to be used again for a week.
+# A random ending for the name of the server. Google does not allow the name of a deleted one to be
+# used again for a week, so a fixed name would block the next session.
 resource "random_id" "database" {
   byte_length = 3
 }
 
-# The scanner cannot see settings that a loop adds. tests/platform.tftest.hcl checks them instead.
+# The database server. database_standby adds a second machine in another zone that takes over within
+# minutes. The scanner notes below are reasons for skipping a check: it cannot see settings that a
+# loop adds, so tests/platform.tftest.hcl checks those instead.
 resource "google_sql_database_instance" "primary" {
   #checkov:skip=CKV_GCP_51:Set in database_flags.
   #checkov:skip=CKV_GCP_52:Set in database_flags.
@@ -47,15 +51,19 @@ resource "google_sql_database_instance" "primary" {
     disk_size                   = 10
     disk_autoresize             = true
     deletion_protection_enabled = var.protect_from_deletion
+    # The same zone as the primary cluster, so that queries have a short way.
     location_preference {
       zone = var.regions[local.primary_region].zones[0]
     }
 
+    # Reachable only from our own network, and only with encryption.
     ip_configuration {
       ipv4_enabled    = false
       private_network = google_compute_network.platform.id
       ssl_mode        = "ENCRYPTED_ONLY"
     }
+    # A daily backup, plus a log of every change. Together they can restore any moment of the last
+    # seven days, which protects against mistakes that a standby would copy at once.
     backup_configuration {
       enabled                        = true
       location                       = var.backup_location
@@ -66,6 +74,7 @@ resource "google_sql_database_instance" "primary" {
         retained_backups = 7
       }
     }
+    # Shows which queries are slow, in the Cloud SQL console.
     insights_config {
       query_insights_enabled = true
     }
@@ -110,6 +119,7 @@ resource "google_sql_database_instance" "replica" {
     disk_autoresize             = true
     deletion_protection_enabled = var.protect_from_deletion
 
+    # The same protection as the primary, because it holds the same data.
     ip_configuration {
       ipv4_enabled    = false
       private_network = google_compute_network.platform.id
@@ -125,6 +135,7 @@ resource "google_sql_database_instance" "replica" {
   }
 }
 
+# The database inside the server. The schema job creates the tables in it.
 resource "google_sql_database" "events" {
   name     = "events"
   instance = google_sql_database_instance.primary.name

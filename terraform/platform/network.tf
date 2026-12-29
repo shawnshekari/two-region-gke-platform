@@ -1,6 +1,7 @@
 # One private network. Each region has separate subnets for its cluster, for load balancers and
 # for operations. Nothing in it has a public address except the global load balancer.
 
+# Works out the region roles and the address ranges that everything below uses.
 locals {
   primary_region    = one([for name, region in var.regions : name if region.role == "primary"])
   secondary_regions = toset([for name, region in var.regions : name if region.role == "secondary"])
@@ -17,6 +18,8 @@ locals {
   }
 }
 
+# The private network. It has no automatic subnets, so every address range in it is a choice of
+# ours.
 resource "google_compute_network" "platform" {
   name                    = "platform"
   auto_create_subnetworks = false
@@ -24,6 +27,8 @@ resource "google_compute_network" "platform" {
   routing_mode = "GLOBAL"
 }
 
+# The subnet of each cluster, with separate ranges for nodes, pods and services. This is what GKE
+# calls VPC-native: every pod has its own address, so the load balancer can reach it directly.
 resource "google_compute_subnetwork" "cluster" {
   for_each = local.subnets
 
@@ -80,6 +85,7 @@ resource "google_compute_subnetwork" "operations" {
 }
 
 # Lets private nodes start connections to the internet. Nothing can connect to them through it.
+# Google needs a router in each region to attach this to.
 resource "google_compute_router" "internet" {
   for_each = var.regions
 
@@ -88,6 +94,8 @@ resource "google_compute_router" "internet" {
   network = google_compute_network.platform.id
 }
 
+# The internet access itself, for the cluster subnet only. If nodes cannot reach the internet, look
+# for its error log in Cloud Logging, under the resource type nat_gateway.
 resource "google_compute_router_nat" "internet" {
   for_each = var.regions
 
@@ -144,7 +152,8 @@ resource "google_compute_firewall" "deny_and_log" {
   }
 }
 
-# Private Service Access: a private path to services that Google runs for us, such as Cloud SQL.
+# Private Service Access is a private path to services that Google runs for us, such as Cloud SQL.
+# This reserves the addresses for them.
 resource "google_compute_global_address" "google_services" {
   name          = "google-services"
   purpose       = "VPC_PEERING"
@@ -154,6 +163,8 @@ resource "google_compute_global_address" "google_services" {
   prefix_length = 16
 }
 
+# Connects our network to Google's, using the range above. Without it, the database has no address
+# that a pod can reach.
 resource "google_service_networking_connection" "google_services" {
   network                 = google_compute_network.platform.id
   service                 = "servicenetworking.googleapis.com"
