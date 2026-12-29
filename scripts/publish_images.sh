@@ -10,6 +10,8 @@ readonly VERSION="$1"
 require_commands gcloud podman terraform
 load_foundation
 SIGNING_KEY="$(foundation_output image_signing_key_version)"
+# Terraform gives the full address of the key, and the signing command only accepts the part after it.
+SIGNING_KEY="${SIGNING_KEY#//cloudkms.googleapis.com/v1/}"
 readonly SIGNING_KEY
 readonly CI_CD_ACCOUNT="role-ci-cd@${PROJECT_ID}.iam.gserviceaccount.com"
 
@@ -27,7 +29,7 @@ published_digest() {
 }
 
 publish() {
-  local application="$1" image="${IMAGE_REPOSITORY}/$1" digest signatures
+  local application="$1" image="${IMAGE_REPOSITORY}/$1" digest signatures answer
   digest="$(published_digest "${application}")" || fail "The published versions of ${application} could not be read."
   if [[ -n "${digest}" ]]; then
     log_info "${application} ${VERSION} is already published, so it is kept."
@@ -42,9 +44,11 @@ publish() {
   signatures="$(cloud_list container binauthz attestations list --attestor "${TF_VAR_attestor}" \
     --artifact-url "${image}@${digest}" --format='value(name)')" || fail "The signatures could not be read."
   if [[ -z "${signatures}" ]]; then
-    cloud_list container binauthz attestations sign-and-create --artifact-url "${image}@${digest}" \
-      --attestor "${TF_VAR_attestor}" --keyversion "${SIGNING_KEY}" \
-      --impersonate-service-account "${CI_CD_ACCOUNT}" >/dev/null 2>&1 || fail "${application} could not be signed."
+    # Google offers this command only as a beta version.
+    answer="$(cloud_list beta container binauthz attestations sign-and-create \
+      --artifact-url "${image}@${digest}" --attestor "${TF_VAR_attestor}" --keyversion "${SIGNING_KEY}" \
+      --impersonate-service-account "${CI_CD_ACCOUNT}" 2>&1)" ||
+      fail "${application} could not be signed. Google answered: ${answer}"
   fi
   log_info "PASS: ${application} ${VERSION} is published and signed: ${digest}"
 }

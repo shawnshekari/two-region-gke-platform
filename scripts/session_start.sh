@@ -54,7 +54,7 @@ create_platform() {
 # Gives kubectl access to a cluster, under the short name that the other scripts use.
 connect_to_cluster() {
   local name="$1" location="$2"
-  gcloud container clusters get-credentials "${name}" --location "${location}" --project "${PROJECT_ID}" 2>/dev/null
+  gcloud container clusters get-credentials "${name}" --location "${location}" --project "${PROJECT_ID}"
   kubectl config rename-context "gke_${PROJECT_ID}_${location}_${name}" "${name}" >/dev/null
 }
 
