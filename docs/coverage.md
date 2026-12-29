@@ -12,7 +12,7 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 | Item | State | Where |
 |---|---|---|
 | Working cluster with an accessible application endpoint | Tested | [The first cloud session](first-cloud-session.md) |
-| Screenshot or export of the Grafana dashboard | To do | |
+| Screenshot or export of the Grafana dashboard | Done, both | [The dashboard](dashboard.md) and [its export](../dashboards/two-region-gke.json) |
 | Sample BigQuery queries that show log analysis | Tested | [Queries](../queries/) and [their results](../queries/results/) |
 | Troubleshooting scenario | Tested | [What broke, and how we found out](first-cloud-session.md#what-broke-and-how-we-found-out) |
 
@@ -64,7 +64,7 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 |---|---|---|
 | Logs of the applications, clusters and load balancer in BigQuery | Tested | [logs.tf](../terraform/foundation/logs.tf) and [bigquery.md](bigquery.md) |
 | Metrics of pods, nodes, autoscaling and the load balancer | Tested | [The first cloud session](first-cloud-session.md) |
-| Grafana dashboard with four panels: error rate, restarts, response time and resources | To do | |
+| Cloud-hosted Grafana dashboard with four panels: error rate, restarts, response time and resources | Done, in Grafana Cloud | [The dashboard](dashboard.md) |
 | Cloud Trace across both services | Tested, picture to do | [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
 | Cloud Profiler | Tested, and [suspected of causing a crash](first-cloud-session.md#2-one-pod-crashed) | [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
 | Error Reporting | Tested with sample errors | [telemetry.py](../apps/service-common/src/service_common/telemetry.py) |
@@ -98,5 +98,5 @@ This page follows the order of [ASSIGNMENT.md](../ASSIGNMENT.md), so that it can
 | Terraform for the entire setup | Tested | [terraform](../terraform/) |
 | Architecture diagram | Done | [architecture.md](architecture.md) |
 | Step-by-step setup instructions | Main steps done, checks to do | [setup.md](setup.md) |
-| BigQuery schema and the queries | Done, dashboard queries to do | [bigquery.md](bigquery.md) |
+| BigQuery schema and the queries used in Grafana | Done | [bigquery.md](bigquery.md) and [queries/dashboard](../queries/dashboard/) |
 | Design decisions and reasons | Done | [design-decisions.md](design-decisions.md) |

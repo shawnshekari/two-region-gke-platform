@@ -8,7 +8,7 @@ of it. The original brief is in [ASSIGNMENT.md](ASSIGNMENT.md).
 > again. [The first session](docs/first-cloud-session.md) shows it running, with pictures, and
 > explains what broke. **Failover between the regions is part of the design, but it was not tested.**
 > [This list](docs/architecture.md#what-was-tested-and-what-was-only-designed) separates what was tested
-> from what was only designed. The dashboard and the leadership summary are not written yet.
+> from what was only designed. The leadership summary is not written yet.
 
 ## Leadership summary
 
@@ -28,7 +28,7 @@ order, and says for each item where it is and whether it was tested.
 | Deliverable | Location | Status |
 |---|---|---|
 | Working cluster with accessible endpoint | [docs/first-cloud-session.md](docs/first-cloud-session.md) | Done |
-| Grafana dashboard screenshot and export | `docs/assets/` and `dashboards/` | Not started |
+| Grafana dashboard screenshot and export | [docs/dashboard.md](docs/dashboard.md) and [dashboards/](dashboards/) | Done |
 | Sample BigQuery queries with results | [queries/](queries/) | Six queries, with results from GKE |
 | Troubleshooting scenario | [docs/first-cloud-session.md](docs/first-cloud-session.md#what-broke-and-how-we-found-out), and the [full log](docs/troubleshooting-log.md) | Written |
 | Runbooks | [docs/runbooks.md](docs/runbooks.md) | Written, mostly not tried yet |
