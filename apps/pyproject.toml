@@ -1,0 +1,32 @@
+# The workspace for both services and the package they share. One lock file, uv.lock, pins
+# every dependency, so tests and container images use exactly the same versions.
+[project]
+name = "schwab-apps"
+version = "0.1.0"
+requires-python = "==3.11.*"
+
+[tool.uv.workspace]
+members = ["service-common", "quotes-api", "events-api"]
+
+[tool.uv.sources]
+service-common = { workspace = true }
+quotes-api = { workspace = true }
+events-api = { workspace = true }
+
+[dependency-groups]
+dev = ["pytest>=9", "ruff>=0.17", "httpx>=0.29", "service-common", "quotes-api", "events-api"]
+
+[tool.pytest.ini_options]
+testpaths = ["service-common/tests", "quotes-api/tests", "events-api/tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "N", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain asserts and made-up passwords.
+"**/tests/*" = ["S101", "S105", "S106"]

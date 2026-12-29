@@ -1,0 +1,6 @@
+# Keep local files out of the image build.
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/tests

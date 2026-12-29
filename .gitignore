@@ -28,6 +28,7 @@ __pycache__/
 venv/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
 
 # Local run artifacts
 logs/
