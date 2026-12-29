@@ -25,6 +25,8 @@ API that is used on GKE.
 | `make up` | Creates the cluster, the Gateway and Postgres. Running it again keeps the cluster. |
 | `make check` | Proves that the nodes, metrics, Gateway path, database and service connections work |
 | `make test` | Checks the code style and runs the application tests |
+| `make check-config` | Checks the scripts, Helm charts, GitHub workflow and libraries |
+| `make check-terraform` | Checks the Terraform code without signing in to Google Cloud |
 | `make deploy` | Builds both applications and installs them |
 | `make regression` | Proves that the live versions still give the expected answers |
 | `make check-apps` | Proves the access rules, shared data and autoscaling |
@@ -68,3 +70,6 @@ The first and fourth are one-time steps on a new machine. The scripts take care 
    addresses fail some of the time, and network policies are not enforced. The files
    `local/node-network.sh` and `local/pod-network.conflist` send this traffic through the
    node's router instead, where both work.
+6. **A startup race inside k3s.** Part of k3s can start before it has its permissions, which
+   makes a new cluster fail now and then. `local/early-permissions.yaml` prevents this. It is
+   not related to podman.

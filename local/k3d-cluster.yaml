@@ -21,6 +21,10 @@ volumes:
   - volume: ${REPOSITORY_ROOT}/local/traefik-config.yaml:/var/lib/rancher/k3s/server/manifests/traefik-gateway-config.yaml
     nodeFilters:
       - server:*
+  # Prevents a cluster from failing now and then while it starts. The file explains why.
+  - volume: ${REPOSITORY_ROOT}/local/early-permissions.yaml:/var/lib/rancher/k3s/server/manifests/00-early-permissions.yaml
+    nodeFilters:
+      - server:*
   # Makes service addresses and network policies work between pods on the same node. The
   # script explains why this is needed. k3d runs every file with this name pattern at startup.
   - volume: ${REPOSITORY_ROOT}/local/node-network.sh:/bin/k3d-entrypoint-network.sh

@@ -1,0 +1,17 @@
+# k3s applies the files in its manifests folder in order of name, and this one comes first.
+#
+# When a cluster is new, one part of k3s (the cloud controller) waits for the permissions in
+# ccm.yaml and then starts. It also needs the permission below, which k3s keeps in the later file
+# rolebindings.yaml. If it starts before that file is applied, it stops, and the whole node
+# restarts and can hang. Granting the permission here, first, removes the race.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: early-cloud-controller-authentication-reader
+  namespace: kube-system
+subjects:
+  - {kind: User, name: k3s-cloud-controller-manager, apiGroup: rbac.authorization.k8s.io}
+roleRef:
+  kind: Role
+  name: extension-apiserver-authentication-reader
+  apiGroup: rbac.authorization.k8s.io

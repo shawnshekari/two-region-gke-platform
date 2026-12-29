@@ -137,3 +137,26 @@ pods, and all 60 preview requests were answered by 1.2.0.
 
 **Lesson.** The earlier release tests always started with an empty slot, so they never met this
 case. "Ready" is not enough. A release check has to ask which version is ready.
+
+## 2026-12-28 — A new cluster that sometimes failed to start
+
+**What broke.** `make up` failed with "Unable to connect to the server". The same command had
+worked many times that day, and nothing about the cluster had changed.
+
+**Diagnosis.** The k3s log showed that the main node had restarted four times and had then hung.
+Each time, one part of k3s, the cloud controller, stopped because it was "forbidden" to read a
+setting. The order of events explained why. k3s applies its built-in files in order of name. The
+cloud controller waits for the permissions in `ccm.yaml`, but it also needs one from
+`rolebindings.yaml`, which comes later. The later file is usually applied in time, but nothing
+guarantees it.
+
+**Fix.** `local/early-permissions.yaml` grants that one permission. Its name inside the cluster
+starts with `00`, so k3s applies it before `ccm.yaml`.
+
+**Proof.** In the next start, the log shows the cloud controller starting before
+`rolebindings.yaml` was applied. That is the order that had failed, and the node started without
+a restart.
+
+**Lesson.** Running the command again would probably have worked, and would have hidden the
+fault. A failure that comes and goes is often two things racing, and the order of events in the
+log shows which two.
