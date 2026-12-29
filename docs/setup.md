@@ -4,13 +4,10 @@ To be completed once the deployment has been carried out from these steps. It wi
 
 1. **Before you start:** the tools and versions, the permissions, and the expected cost.
 2. **Foundation:** see "Foundation" below, then push the images.
-3. **Platform:** configure and apply `terraform/platform`.
-4. **Applications:** deploy both applications to both clusters and create the Gateway.
-5. **Checks:** confirm the endpoint, failover, the BigQuery queries and the dashboard, with
+3. **Platform and applications:** see "A session" below.
+4. **Checks:** confirm the endpoint, failover, the BigQuery queries and the dashboard, with
    the expected result of each step.
-6. **Teardown:** delete the Gateway first, wait for its load balancer to disappear, destroy
-   the platform, and check that nothing billable is left.
-7. **Local testing (optional):** `make up` and `make down`.
+5. **Local testing (optional):** `make up` and `make down`.
 
 ## Foundation
 
@@ -41,14 +38,11 @@ You need Terraform 1.9 or later, the gcloud command, and a project with billing 
    terraform apply foundation.tfplan
    ```
 
-5. Upload the images as the CI/CD account. Only that role may do it.
+5. Build, upload and sign the images. The script does this as the CI/CD account, because only
+   that role may do it. The clusters refuse images that are not signed.
 
    ```
-   gcloud auth print-access-token \
-     --impersonate-service-account=role-ci-cd@PROJECT_ID.iam.gserviceaccount.com |
-     podman login -u oauth2accesstoken --password-stdin us-docker.pkg.dev
-   podman push localhost/quotes-api:1.0.0 us-docker.pkg.dev/PROJECT_ID/applications/quotes-api:1.0.0
-   podman push localhost/events-api:1.0.0 us-docker.pkg.dev/PROJECT_ID/applications/events-api:1.0.0
+   scripts/publish_images.sh 1.0.1
    ```
 
 6. Optional: test the log export before any cluster exists. Wait about five minutes after step 4,
@@ -61,6 +55,41 @@ You need Terraform 1.9 or later, the gcloud command, and a project with billing 
      scripts/send_sample_logs.py --project PROJECT_ID --application quotes-api
    scripts/run_queries.sh PROJECT_ID
    ```
+
+## A session
+
+The platform costs from $0.66 to $1.00 an hour, calculated from Google's price list on 2026-12-28.
+It therefore only exists while we work with it. You also need Terraform 1.11 or later, kubectl, Helm, podman, jq and
+Google's `gke-gcloud-auth-plugin`.
+
+1. Copy `terraform/platform/terraform.tfvars.example` to `terraform.tfvars` in the same folder, and
+   enter the public address of your computer. Only that address can manage the clusters.
+2. Run `loginctl enable-linger` once, so that timers keep running when you log out.
+3. Start the session. The script shows what it will create and waits until you type the name of the
+   project. It then plans the teardown, creates everything, installs both applications and runs the
+   regression test.
+
+   ```
+   scripts/session_start.sh 1.0.1
+   ```
+
+4. Use the same scripts as on the local cluster, with `TARGET=cloud` in front of them:
+
+   ```
+   TARGET=cloud scripts/release.sh quotes-api 1.1.0
+   TARGET=cloud scripts/rollback.sh quotes-api
+   ```
+
+5. End the session. This deletes everything except the foundation, and then proves it with 22
+   searches for leftovers.
+
+   ```
+   scripts/session_stop.sh
+   ```
+
+If you forget step 5, a timer on your computer does it after six hours, and repeats it every 15
+minutes if it fails. The computer has to stay on and awake. If it was off, the teardown runs when it
+starts again, and the platform costs money until then.
 
 Terraform keeps its record of what it created (the state) in a file on this computer. That is
 enough for one person. A team would keep it in a Cloud Storage bucket with versioning, so that

@@ -7,9 +7,9 @@ How to read this file: **DECIDED** items are settled. **OPEN** items need Shawn'
 call before any code depends on them. When an OPEN item is decided, move it into DECIDED
 with a date.
 
-**Status: approved by Shawn on 2026-12-28. Phases 1, 2 and 3 were built the same
-day and are waiting for review. The foundation exists in Google Cloud. Phase 4 has not
-started.**
+**Status: approved by Shawn on 2026-12-28. Phases 1 to 4 were built the same day and are
+waiting for review. The foundation exists in Google Cloud. The platform has been planned
+but never created. Phase 5 needs Shawn's go-ahead for each session.**
 
 ## What we are submitting
 
@@ -409,9 +409,19 @@ is one of the discussion topics in `docs/design-decisions.md`.
 
 ## Spending rules
 
-- **Estimate:** the platform stack should cost roughly $0.50 an hour, so a six-hour
-  session is about $3. This is an estimate. Check it against Google's pricing calculator
-  before the first session, and include the multi-cluster Gateway's per-pod charge.
+- **Estimate:** calculated from Google's price list on 2026-12-28. The first guess was $0.50 an
+  hour, which was too low.
+
+  | Cost per hour | Session B, quiet | Session B, at its largest | Session C, quiet |
+  |---|---|---|---|
+  | Cluster nodes (4 or 8) and their disks | $0.30 | $0.59 | $0.30 |
+  | Management of two clusters | $0.20 | $0.20 | $0.20 |
+  | Database (one, or three with standby and replica) | $0.07 | $0.07 | $0.20 |
+  | Load balancer, shared gateway, Cloud Armor and internet gateways | $0.09 | $0.13 | $0.09 |
+  | **Total** | **$0.66** | **$0.99** | **$0.79** |
+
+  Two hours for session A and six hours each for B and C add up to about $10 to $12. Google may
+  deduct the management fee of one cluster. Logs and network traffic should add only cents.
 - **A budget alert only sends a warning. It does not stop spending.** The rules below do
   that job.
 - **Every session has a six-hour limit.** The start script schedules an automatic
@@ -450,7 +460,8 @@ Each phase ends with a check. Do not start the next phase until the check passes
    *Check:* the sample entries appear in BigQuery, and the draft queries return rows.
 4. **Terraform platform.** Write the whole `platform` stack along with the session,
    teardown and leftover-check scripts. Nothing is applied in this phase.
-   *Check:* `terraform fmt`, `validate`, `tflint`, a security scan and `plan` are clean.
+   *Check:* `terraform fmt`, `validate`, `tflint`, a security scan and `plan` are clean. The
+   session scripts pass their tests, which replace Google Cloud with stand-ins.
 5. **GCP sessions.** Each one needs Shawn's go-ahead.
    - *Session A* proves that the platform can be created and completely removed.
    - *Session B* deploys the applications and captures the first evidence list.
@@ -472,6 +483,8 @@ Save everything in `docs/evidence/` with the date and the command that produced 
 ten minutes, and compare the row count with the source before capturing any evidence.
 
 **Session B: the platform and releases**
+- first write the access and autoscaling checks for the cloud. `check_access.sh` and
+  `check_autoscaling.sh` only work on the local cluster.
 - `terraform apply` finishing, and later `terraform destroy` finishing
 - both clusters, their nodes, and the pods of both applications in each cluster
 - both applications answering at the public HTTPS address
@@ -546,10 +559,13 @@ ten minutes, and compare the row count with the source before capturing any evid
 │   ├── quotes-api/          (source and tests)
 │   └── events-api/          (source, tests and database schema)
 ├── deploy/
-│   ├── charts/              (web-service for both applications, and traffic)
+│   ├── charts/              (web-service for both applications, traffic, and public-gateway)
+│   ├── google-cloud/        (cluster settings that only exist there)
 │   └── values/              (settings of each application)
 ├── .github/workflows/       (automatic checks of every change)
-├── tests/regression/        (checks a running version, and the saved answers)
+├── tests/
+│   ├── regression/          (checks a running version, and the saved answers)
+│   └── session/             (tests the session scripts without Google Cloud)
 ├── local/                   (the local test cluster)
 ├── terraform/
 │   ├── modules/

@@ -112,3 +112,25 @@ would replace it with short-lived identity tokens issued to the CI/CD system.
 that a developer runs: code style, tests, charts, image builds and known vulnerabilities. They
 have no access to Google Cloud. Automatic deployment needs a cluster that is always running, and
 ours exist only for a few hours at a time.
+
+**2026-12-28: no password is ever in Terraform's state file.** Terraform normally writes down every
+value that it creates, including passwords. Ours are created with settings that Terraform sends to
+Google but does not store. Each password goes to Secret Manager first and is read back from there
+for the database, so both always hold the same one, even if a run stops halfway.
+
+**2026-12-28: images are deployed by their content and not by their version number.** A signature
+belongs to the exact content of an image. The release script therefore looks up the content behind a
+version and deploys that. A version number that was moved to other content would be refused.
+
+**2026-12-28: the database logs are limited on purpose.** We record connections, slow statements
+and changes to the structure, but not every statement, because statements contain the content of
+events. The job that prepares the database sends only a one-way hash of the application's password,
+since the database would otherwise write the password into its log.
+
+**2026-12-28: the release scripts are the same for the local cluster and the cloud.** One variable,
+`TARGET`, chooses between them, and the cloud has to be asked for each time. A release that was
+tested locally therefore takes the same steps in Google Cloud.
+
+**2026-12-28: the subnets are calculated and not written down.** Each region gets one address range
+and divides it by a fixed rule. A third region needs one more entry in a list, and its subnets
+cannot overlap with each other.
