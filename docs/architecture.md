@@ -4,6 +4,11 @@ This is the Google Cloud design. Terraform created it once, on 2026-12-28, for a
 every part was tested in that time, and [the last section](#what-was-tested-and-what-was-only-designed)
 says which.
 
+![Two GKE clusters behind one global address, with one shared database](images/architecture.svg)
+
+<details>
+<summary>The same design as a Mermaid diagram</summary>
+
 ```mermaid
 flowchart TB
     customer["Customer"]
@@ -54,6 +59,8 @@ flowchart TB
     bigquery --> grafana
     monitoring --> grafana
 ```
+
+</details>
 
 ## How a request travels
 

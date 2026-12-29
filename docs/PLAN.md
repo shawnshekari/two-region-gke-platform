@@ -87,7 +87,9 @@ everything that costs money, and submit the repository.
     - **Optimise for reliability, then serviceability, then speed**, in that order.
 12. **Schwab's brief is not published.** It is their text, and it does not say that it may be shared.
     Shawn decided to remove it from the files and from the git history before publishing. (2026-12-28)
-13. **Diagrams are Mermaid in markdown, with PNG exports** in `docs/assets/diagrams/`.
+13. **The architecture diagram is a drawn picture,** `docs/images/architecture.svg`, with the same design
+    as Mermaid text below it. The Mermaid layout crossed its arrows, and it only shows when GitHub's script
+    loads.
 14. **AI use is part of what Schwab is assessing,** so `docs/how-ai-was-used.md` is a
     deliverable. Update its phase record at the end of every phase with what the AI
     produced, what was wrong, and who caught it. Record mistakes honestly and as they
@@ -619,5 +621,5 @@ analysis. This was the plan:
     ├── troubleshooting-log.md  ├── runbooks.md
     ├── how-ai-was-used.md   ├── PLAN.md
     ├── images/              (pictures from the Google Cloud session)
-    └── assets/              (diagrams and the dashboard screenshot)
+    └── images/              (the architecture diagram and the screenshots)
 ```

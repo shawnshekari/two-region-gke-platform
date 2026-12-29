@@ -94,7 +94,9 @@ take longer than the technical work.
 
 ## Architecture
 
-The diagram and the full request path are in [docs/architecture.md](docs/architecture.md).
+![Two GKE clusters behind one global address, with one shared database](docs/images/architecture.svg)
+
+The path of a request, step by step, is in [docs/architecture.md](docs/architecture.md).
 
 ## The other deliverables
 
