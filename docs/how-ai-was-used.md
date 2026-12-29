@@ -15,9 +15,9 @@ wrong. It is updated at the end of every phase.
 ## How the work is controlled
 
 - **The plan comes first.** No application code was written until the plan had been reviewed.
-- **Work is reviewed with fresh eyes.** Claude Code reviewed the plan that the local model
-  wrote. Now that Claude Code is also the builder, each phase is reviewed in a new session
-  that has not seen the build conversation, and then by Shawn.
+- **An AI does not review its own work.** Claude Code reviewed the plan that the local model
+  wrote. Now that Claude Code is the builder, Shawn does the reviews when they are needed, and may
+  add a pass by the local model. Independent tools, real data and real runs do the rest.
 - **Every phase ends with a check that can fail,** such as a test or a command with a known
   result. An AI saying that something works is not accepted as proof.
 - **People approve anything that costs money or is hard to undo.** Agents may not create or
@@ -66,6 +66,8 @@ These problems were in the first AI-written plan and were fixed before any code 
   99.9% and 300 ms. The plan now says openly which parts of the design may not reach them.
 - Shawn reviewed the Terraform and found it light on comments. Half of the blocks did not say what
   they were for. Each one now says what it does and why, and often where to look when it fails.
+- Claude proposed to have its own work reviewed by a new Claude session. Shawn pointed out that it
+  would probably make the same errors and miss them, and dropped the rule.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 
@@ -74,10 +76,10 @@ These problems were in the first AI-written plan and were fixed before any code 
 | Phase | What AI produced | What a person or a review had to correct |
 |---|---|---|
 | Planning | Both versions of the plan, and the draft documents | See the two sections above |
-| 1. Local test cluster | The cluster configuration, the scripts and their checks | The build session's tests passed: two full rebuilds, and three deliberate faults that the scripts had to catch. A change meant to make startup faster made no measurable difference (54 seconds before and after). The independent review has not been done yet. |
-| 2. Applications | Both services, 87 tests, a regression test, automatic checks for GitHub, the Helm charts, and the release and rollback scripts | The tests found that the application's database account was not allowed to connect. The first deployment showed that phase 1 had missed a network fault: some connections failed, and network policies were not always enforced. The database job nearly failed a release because it did not wait for its network rules. The release script counted ready pods without checking their version, so it could have released an older version by mistake. All four were AI mistakes or gaps, and all are fixed and tested. The independent review has not been done yet. |
-| 3. Terraform foundation | The Terraform for access, images, log exports, service targets and the budget, with its own tests, and six queries | Creating it worked the first time. Checking the results found two AI mistakes. The queries counted some log lines twice, because BigQuery can receive a line more than once. One permission had been granted six times, so removing one log export would have stopped the other five. Both are fixed. The first query results also looked believable but were based on less than half of the log lines. Comparing them with the original files showed it. The independent review has not been done yet. |
-| 4. Terraform platform | The Terraform for the clusters, network, database, address and firewall, and the scripts that start and end a session. Nothing was created. | The checks found AI mistakes before they could cost money. A logging setting that the security scan recommends would have written the database password into the logs, because of how the schema job set it. The script that starts a session would have stopped after about 20 minutes, when it handed over to the next script. A change to the release script made it wait the full time limit before it refused a broken version, which would have been 15 paid minutes in Google Cloud. The first teardown script tried only once, and could have mistaken a missing answer from Google for "nothing is left". All are fixed and have tests. The independent review has not been done yet. |
+| 1. Local test cluster | The cluster configuration, the scripts and their checks | The build session's tests passed: two full rebuilds, and three deliberate faults that the scripts had to catch. A change meant to make startup faster made no measurable difference (54 seconds before and after). |
+| 2. Applications | Both services, 87 tests, a regression test, automatic checks for GitHub, the Helm charts, and the release and rollback scripts | The tests found that the application's database account was not allowed to connect. The first deployment showed that phase 1 had missed a network fault: some connections failed, and network policies were not always enforced. The database job nearly failed a release because it did not wait for its network rules. The release script counted ready pods without checking their version, so it could have released an older version by mistake. All four were AI mistakes or gaps, and all are fixed and tested. |
+| 3. Terraform foundation | The Terraform for access, images, log exports, service targets and the budget, with its own tests, and six queries | Creating it worked the first time. Checking the results found two AI mistakes. The queries counted some log lines twice, because BigQuery can receive a line more than once. One permission had been granted six times, so removing one log export would have stopped the other five. Both are fixed. The first query results also looked believable but were based on less than half of the log lines. Comparing them with the original files showed it. |
+| 4. Terraform platform | The Terraform for the clusters, network, database, address and firewall, and the scripts that start and end a session. Nothing was created. | The checks found AI mistakes before they could cost money. A logging setting that the security scan recommends would have written the database password into the logs, because of how the schema job set it. The script that starts a session would have stopped after about 20 minutes, when it handed over to the next script. A change to the release script made it wait the full time limit before it refused a broken version, which would have been 15 paid minutes in Google Cloud. The first teardown script tried only once, and could have mistaken a missing answer from Google for "nothing is left". All are fixed and have tests. |
 
 ## What we learned
 

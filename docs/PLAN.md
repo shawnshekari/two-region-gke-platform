@@ -8,7 +8,7 @@ call before any code depends on them. When an OPEN item is decided, move it into
 with a date.
 
 **Status: approved by Shawn on 2026-12-28. Phases 1 to 4 were built the same day and are
-waiting for review. The foundation exists in Google Cloud. The platform has been planned
+committed. The foundation exists in Google Cloud. The platform has been planned
 but never created. Phase 5 needs Shawn's go-ahead for each session.**
 
 ## What we are submitting
@@ -115,9 +115,11 @@ everything that costs money, and submit the repository.
 
 24. **The submission is a public repository.** Schwab expects this (confirmed by Shawn).
 
-25. **Claude Code with Claude Opus 5.6 does the build.** The local model is no longer used.
-    Each phase is reviewed in a new session that has not seen the build conversation, and
-    then by Shawn, before the next phase starts.
+25. **Claude Code with Claude Opus 5.6 does the build.** The local model no longer builds.
+    Shawn decides when a review is needed and does it personally, and may also ask the local
+    model for a review pass. Claude does not review its own work, because it is likely to
+    miss its own mistakes. (Changed 2026-12-28. The earlier rule was a review of each phase in
+    a new Claude session.)
 
 26. **There is no domain name.** The load balancer uses a self-signed certificate on its IP
     address. The Cloud DNS and Google-managed certificate code is written and switched off
