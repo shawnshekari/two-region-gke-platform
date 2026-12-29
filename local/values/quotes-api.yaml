@@ -1,0 +1,6 @@
+# quotes-api settings of the local test cluster.
+clusterName: local-test
+image: {repository: localhost/quotes-api}
+settings:
+  # Only for the autoscaling test. It cannot be reached through the Gateway.
+  LOAD_ENDPOINT_ENABLED: "true"

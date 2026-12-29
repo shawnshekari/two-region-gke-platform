@@ -21,6 +21,18 @@ volumes:
   - volume: ${REPOSITORY_ROOT}/local/traefik-config.yaml:/var/lib/rancher/k3s/server/manifests/traefik-gateway-config.yaml
     nodeFilters:
       - server:*
+  # Makes service addresses and network policies work between pods on the same node. The
+  # script explains why this is needed. k3d runs every file with this name pattern at startup.
+  - volume: ${REPOSITORY_ROOT}/local/node-network.sh:/bin/k3d-entrypoint-network.sh
+    nodeFilters:
+      - server:*
+      - agent:*
+  # The first file in this folder wins, so 05 replaces the default, which starts with 10. The
+  # k3s option for this, --flannel-cni-conf, had no effect in version 1.35.5.
+  - volume: ${REPOSITORY_ROOT}/local/pod-network.conflist:/var/lib/rancher/k3s/agent/etc/cni/net.d/05-pod-network.conflist
+    nodeFilters:
+      - server:*
+      - agent:*
 options:
   k3d:
     wait: true

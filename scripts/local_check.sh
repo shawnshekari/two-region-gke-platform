@@ -34,6 +34,7 @@ check_test_page() {
   trap remove_test_page EXIT
   kubectl apply --filename "${REPOSITORY_ROOT}/local/test-page.yaml" >/dev/null
   kubectl --namespace test-page rollout status deployment/test-page --timeout=120s >/dev/null
+  kubectl --namespace test-page rollout status daemonset/connection-test --timeout=60s >/dev/null
   local attempt response=""
   for attempt in $(seq 1 20); do
     response="$(curl --silent --fail --max-time 5 "${TEST_PAGE_URL}" || true)"
@@ -44,6 +45,24 @@ check_test_page() {
     sleep 2
   done
   fail "The test page did not answer after ${attempt} attempts. Last response: '${response}'"
+}
+
+# Connects from every node by service name. This covers name lookups, connections within a
+# node and connections between nodes.
+check_service_connections() {
+  local pod node successes
+  for pod in $(kubectl --namespace test-page get pods --selector app=connection-test --output name); do
+    node="$(kubectl --namespace test-page get "${pod}" --output jsonpath='{.spec.nodeName}')"
+    successes="$(kubectl --namespace test-page exec "${pod}" -- sh -c '
+      count=0
+      for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+        wget -q -T 1 -O /dev/null http://test-page/health && count=$((count + 1))
+        [ "${attempt}" -eq 3 ] && [ "${count}" -eq 0 ] && break
+      done
+      echo "${count}"' 2>/dev/null)"
+    [[ "${successes}" == "12" ]] || fail "Only ${successes} of 12 service connections from ${node} worked."
+    log_info "PASS: all service connections from ${node} work."
+  done
 }
 
 check_database() {
@@ -60,4 +79,5 @@ check_nodes
 check_metrics
 check_database
 check_test_page
+check_service_connections
 log_info "All local checks passed."

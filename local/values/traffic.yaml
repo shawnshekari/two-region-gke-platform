@@ -1,0 +1,10 @@
+# Traffic settings of the local test cluster.
+gateway: {name: local-gateway, namespace: gateway}
+loadBalancerSources:
+  - namespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: kube-system}
+    podSelector:
+      matchLabels: {app.kubernetes.io/name: traefik}
+databaseDestinations:
+  - namespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: database}

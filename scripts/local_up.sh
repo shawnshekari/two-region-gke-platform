@@ -48,15 +48,38 @@ wait_for_gateway_support() {
   fail "Traefik did not offer the Gateway API after ${attempt} attempts."
 }
 
+# Secret Manager holds these in GCP. Here they are random, and exist only in this cluster.
+# They are passed as files in a private folder, so that they never appear in a process list.
+create_secrets() {
+  local folder name
+  folder="$(mktemp --directory)"
+  for name in password migration-password database-password api-key; do
+    openssl rand -hex 24 | tr -d '\n' >"${folder}/${name}"
+  done
+  kubectl --namespace apps create secret generic events-api \
+    --from-file="${folder}/database-password" --from-file="${folder}/api-key"
+  kubectl --namespace apps create secret generic events-api-migrations \
+    --from-file="${folder}/migration-password"
+  # This one is last, because its presence means that all of them exist.
+  kubectl --namespace database create secret generic postgres-admin \
+    --from-file="${folder}/password" --from-file="${folder}/migration-password"
+  rm --recursive --force "${folder}"
+}
+
 # Starts Postgres without waiting, so that it starts up while Traefik does the same.
 start_database() {
   log_info "Creating the shared Postgres database."
-  kubectl create namespace database --dry-run=client --output yaml | kubectl apply --filename -
-  # Keep an existing password, because the stored data was created with it.
+  local namespace
+  for namespace in database apps; do
+    kubectl create namespace "${namespace}" --dry-run=client --output yaml | kubectl apply --filename -
+  done
+  # Keep existing passwords, because the stored data was created with them.
   if ! kubectl --namespace database get secret postgres-admin >/dev/null 2>&1; then
-    openssl rand -hex 24 | tr -d '\n' |
-      kubectl --namespace database create secret generic postgres-admin --from-file=password=/dev/stdin
+    create_secrets
   fi
+  kubectl --namespace database create configmap postgres-setup \
+    --from-file=create-accounts.sh="${REPOSITORY_ROOT}/local/postgres-init.sh" \
+    --dry-run=client --output yaml | kubectl apply --filename -
   kubectl apply --filename "${REPOSITORY_ROOT}/local/postgres.yaml"
 }
 

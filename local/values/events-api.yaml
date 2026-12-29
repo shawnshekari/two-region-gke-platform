@@ -1,0 +1,8 @@
+# events-api settings of the local test cluster.
+clusterName: local-test
+image: {repository: localhost/events-api}
+settings: &database
+  DATABASE_HOST: postgres.database.svc.cluster.local
+  DATABASE_SSL_MODE: disable
+migrations:
+  settings: *database

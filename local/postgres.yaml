@@ -1,5 +1,6 @@
 # One shared Postgres database for local testing. Cloud SQL replaces it in GCP.
-# scripts/local_up.sh creates the password, which is never written to the repository.
+# scripts/local_up.sh creates the passwords, which are never written to the repository, and
+# the postgres-setup files from local/postgres-init.sh.
 apiVersion: v1
 kind: Service
 metadata:
@@ -74,10 +75,16 @@ spec:
             - name: password
               mountPath: /run/secrets/postgres
               readOnly: true
+            - name: setup
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
       volumes:
         - name: password
           secret:
             secretName: postgres-admin
+        - name: setup
+          configMap:
+            name: postgres-setup
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -86,3 +93,24 @@ spec:
         resources:
           requests:
             storage: 1Gi
+---
+# Only events-api and its schema job may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-events-api-only
+  namespace: database
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: apps}
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [events-api, events-api-migrations]
+      ports:
+        - {protocol: TCP, port: 5432}

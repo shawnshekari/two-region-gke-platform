@@ -11,6 +11,7 @@ metadata:
   name: test-page
   namespace: test-page
 spec:
+  # One on each node, so that the test covers traffic within a node and between nodes.
   replicas: 2
   selector:
     matchLabels:
@@ -21,6 +22,13 @@ spec:
         app: test-page
     spec:
       automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: test-page
       containers:
         - name: whoami
           image: docker.io/traefik/whoami:v1.11.0
@@ -55,6 +63,35 @@ spec:
     - name: http
       port: 80
       targetPort: http
+---
+# One pod on every node, used to test connections to the service from each of them.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: connection-test
+  namespace: test-page
+spec:
+  selector:
+    matchLabels:
+      app: connection-test
+  template:
+    metadata:
+      labels:
+        app: connection-test
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: connection-test
+          image: docker.io/library/busybox:1.37
+          command: [sleep, "3600"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
