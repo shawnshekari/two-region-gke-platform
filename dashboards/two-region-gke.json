@@ -30,7 +30,7 @@
   ],
   "timezone": "America/Los_Angeles",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "refresh": "",
   "graphTooltip": 1,
@@ -482,7 +482,16 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "\\{cluster_name=\"apps-(.*)\", container_name=\"(.*)\"\\}",
+            "renamePattern": "$2, $1"
+          }
+        }
+      ]
     },
     {
       "id": 6,
@@ -555,7 +564,16 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "\\{cluster_name=\"apps-(.*)\", container_name=\"(.*)\"\\}",
+            "renamePattern": "$2, $1"
+          }
+        }
+      ]
     }
   ],
   "id": null
