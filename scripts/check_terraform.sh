@@ -17,14 +17,15 @@ CODE_ONLY="$(mktemp --directory)"
 readonly CODE_ONLY
 trap 'rm --recursive --force "${CODE_ONLY}"' EXIT
 
-# The linter gets a copy of the code, so that it never sees the private settings next to it.
-copy_code_for_linter() {
+# The linter and the tests get a copy without the private settings. Otherwise the tests would check
+# one person's settings and not the defaults, and give a different result on every computer.
+copy_code() {
   cd "${TERRAFORM_FOLDER}"
-  find . -name '*.tf' -not -path '*/.terraform/*' -exec cp --parents {} "${CODE_ONLY}" \;
+  find . \( -name '*.tf' -o -name '*.tftest.hcl' -o -name '.terraform.lock.hcl' \) -not -path '*/.terraform/*' -exec cp --parents {} "${CODE_ONLY}" \;
   chmod --recursive a+rX "${CODE_ONLY}"
 }
 
-copy_code_for_linter
+copy_code
 for stack in "${TERRAFORM_FOLDER}"/*/; do
   name="$(basename "${stack}")"
   [[ "${name}" == "modules" ]] && continue
@@ -34,7 +35,9 @@ for stack in "${TERRAFORM_FOLDER}"/*/; do
   terraform -chdir="${stack}" validate >/dev/null || fail "${name} is not valid."
   podman run --rm --network none --volume "${CODE_ONLY}:/data:ro" "${TFLINT}" --chdir "/data/${name}" >&2 ||
     fail "The linter found problems in ${name}. They are listed above."
-  terraform -chdir="${stack}" test >&2 || fail "The tests of ${name} failed."
+  # The tests use the providers that were just prepared, instead of downloading them again.
+  ln --symbolic "${stack}.terraform" "${CODE_ONLY}/${name}/.terraform"
+  terraform -chdir="${CODE_ONLY}/${name}" test >&2 || fail "The tests of ${name} failed."
   log_info "PASS: ${name} is valid, the linter is content, and its tests pass."
 done
 

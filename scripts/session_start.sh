@@ -91,6 +91,20 @@ prepare_clusters() {
   done < <(platform_terraform output -json clusters | jq --raw-output '.[] | "\(.name) \(.location) \(.role)"')
 }
 
+# Google adds the shared services to a cluster only after its first node runs, a few minutes after
+# Terraform is done. Without them, the applications cannot be installed.
+wait_until_clusters_are_ready() {
+  local context deadline=$((SECONDS + 900))
+  for context in $(kubectl config get-contexts --output name); do
+    log_info "Waiting until ${context} has a node and the shared services."
+    until kubectl --context "${context}" get crd serviceexports.net.gke.io serviceimports.net.gke.io >/dev/null 2>&1 &&
+      kubectl --context "${context}" wait --for=condition=Ready nodes --all --timeout=60s >/dev/null 2>&1; do
+      ((SECONDS < deadline)) || fail "${context} was not ready after 15 minutes. Look at its nodes and at the fleet features."
+      sleep 5
+    done
+  done
+}
+
 # Continues as soon as both applications answer through the public address. A new load balancer does
 # not start everywhere at once, so one good answer is not enough: five rounds in a row must be good.
 wait_for_public_address() {
@@ -122,6 +136,7 @@ check_readiness
 approve_plan "$@"
 create_platform
 prepare_clusters
+wait_until_clusters_are_ready
 "${SCRIPTS}/deploy_apps.sh" "${VERSION}"
 wait_for_public_address
 "${SCRIPTS}/check_regression.sh"

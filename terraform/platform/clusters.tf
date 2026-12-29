@@ -180,6 +180,9 @@ resource "google_container_node_pool" "pool" {
   cluster  = google_container_cluster.apps[each.value.region].id
   location = google_container_cluster.apps[each.value.region].location
 
+  # How many nodes to start with in each zone. Without this, a pool starts empty, and everything has to
+  # wait until the autoscaler notices.
+  initial_node_count = ceil(each.value.nodes.minimum / (var.regional_clusters ? length(var.regions[each.value.region].zones) : 1))
   # Adds a node when pods do not fit, and removes one when it is no longer needed.
   autoscaling {
     total_min_node_count = each.value.nodes.minimum
