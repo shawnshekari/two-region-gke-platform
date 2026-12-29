@@ -114,7 +114,7 @@ Run these while a session is running. `ADDRESS` is the public address that the s
 
 | Check | Command | What you should see |
 |---|---|---|
-| The application answers | `curl --cacert session/certificate.pem https://ADDRESS/quote/SCHW` | A price, and the cluster that answered |
+| The application answers | `curl -i --cacert session/certificate.pem https://ADDRESS/quote/SCHW` | A price. The header `x-served-by-cluster` names the cluster that answered. |
 | Access is refused without a key | `curl --cacert session/certificate.pem https://ADDRESS/events` | An answer with the status 401 |
 | All answers are correct | `TARGET=cloud scripts/check_regression.sh` | 34 checks pass for `quotes-api`, and 2 for `events-api` |
 | Both clusters have healthy pods | `kubectl --context apps-us-east1 -n apps get pods`, and the same for `apps-us-central1` | Every pod is `Running` and ready |
