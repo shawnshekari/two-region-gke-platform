@@ -1,5 +1,7 @@
 # Settings of events-api that are the same in every cluster.
 applicationName: events-api
+# Holds the fingerprint of the key that marks test transactions, but not the key itself.
+configMaps: [test-transactions]
 settings:
   DATABASE_PASSWORD_FILE: /run/secrets/app/database-password
   API_KEY_FILE: /run/secrets/app/api-key

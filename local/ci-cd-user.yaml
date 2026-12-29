@@ -1,0 +1,33 @@
+# The CI/CD user of the test cluster. It is the only user, apart from administrators, that may
+# read the key that marks test transactions. Secret Manager has the same rule in Google Cloud.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ci-cd
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-cd
+  namespace: ci-cd
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: read-test-key
+  namespace: ci-cd
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [test-transactions]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: read-test-key
+  namespace: ci-cd
+subjects:
+  - {kind: ServiceAccount, name: ci-cd, namespace: ci-cd}
+roleRef: {kind: Role, name: read-test-key, apiGroup: rbac.authorization.k8s.io}

@@ -56,6 +56,9 @@ These problems were in the first AI-written plan and were fixed before any code 
   passed on its last allowed attempt.
 - Shawn tried the running service and noticed that it gave a price for a ticker that does not
   exist. Unknown tickers are now refused, and counting them became an operational metric.
+- Shawn asked for the ticker list to become a regression test, with test transactions that only
+  the CI/CD user can send. On its first release, the test found a fault in the AI's release
+  script: the preview had been answered by an older version that was still in the slot.
 - Shawn kept the extra practices as discussion topics, so that the design did not grow beyond
   what two small services need.
 
@@ -65,7 +68,7 @@ These problems were in the first AI-written plan and were fixed before any code 
 |---|---|---|
 | Planning | Both versions of the plan, and the draft documents | See the two sections above |
 | 1. Local test cluster | The cluster configuration, the scripts and their checks | The build session's tests passed: two full rebuilds, and three deliberate faults that the scripts had to catch. A change meant to make startup faster made no measurable difference (54 seconds before and after). The independent review has not been done yet. |
-| 2. Applications | Both services, 60 tests, the Helm charts, and the release and rollback scripts | The tests found that the application's database account was not allowed to connect. The first deployment showed that phase 1 had missed a network fault: some connections failed, and network policies were not always enforced. The database job nearly failed a release because it did not wait for its network rules. All three were AI mistakes or gaps, and all are fixed and tested. The independent review has not been done yet. |
+| 2. Applications | Both services, 68 tests, a regression test, the Helm charts, and the release and rollback scripts | The tests found that the application's database account was not allowed to connect. The first deployment showed that phase 1 had missed a network fault: some connections failed, and network policies were not always enforced. The database job nearly failed a release because it did not wait for its network rules. The release script counted ready pods without checking their version, so it could have released an older version by mistake. All four were AI mistakes or gaps, and all are fixed and tested. The independent review has not been done yet. |
 
 ## What we learned
 

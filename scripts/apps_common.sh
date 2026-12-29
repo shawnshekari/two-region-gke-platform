@@ -70,6 +70,18 @@ ready_pod_count() {
     --output jsonpath='{.status.readyReplicas}' | grep . || echo 0
 }
 
+# Whether enough pods are ready and all of them run the settings that were installed last. The
+# slot may still hold an older version, whose ready pods must not be counted.
+slot_is_ready() {
+  local context="$1" application="$2" slot="$3" replicas="$4"
+  kube "${context}" get deployment "${application}-${slot}" --output json |
+    jq --exit-status --argjson wanted "${replicas}" '
+      .metadata.generation == .status.observedGeneration
+      and (.status.updatedReplicas // 0) == (.status.replicas // 0)
+      and (.status.updatedReplicas // 0) >= $wanted
+      and (.status.readyReplicas // 0) == (.status.replicas // 0)' >/dev/null
+}
+
 # Installs a version in one slot of one cluster and waits until all of its pods are ready.
 install_slot() {
   local context="$1" application="$2" slot="$3" version="$4" replicas="$5"
@@ -82,7 +94,7 @@ install_slot() {
     --timeout 120s "$@" >/dev/null || fail "Helm could not install ${application}-${slot}."
   local attempt
   for attempt in $(seq 1 45); do
-    [[ "$(ready_pod_count "${context}" "${application}" "${slot}")" -ge "${replicas}" ]] && return
+    slot_is_ready "${context}" "${application}" "${slot}" "${replicas}" && return
     sleep 2
   done
   log_error "The latest problems reported by ${application}-${slot}:"
@@ -90,6 +102,23 @@ install_slot() {
     --tail=200 --prefix 2>/dev/null |
     grep --extended-regexp '"severity": "(WARNING|ERROR|CRITICAL)"' | tail --lines=6 >&2 || true
   fail "${application}-${slot} did not reach ${replicas} ready pods after ${attempt} attempts."
+}
+
+read_api_key() {
+  kube "${CONTEXTS[0]}" get secret events-api --output jsonpath='{.data.api-key}' | base64 --decode
+}
+
+# Reads the key that marks test transactions. It is read as the CI/CD user, and not as an
+# administrator, so this also proves that the user's access is enough.
+# Outside the test cluster, TEST_KEY_FILE names a file that holds the key.
+readonly CI_CD_USER="system:serviceaccount:ci-cd:ci-cd"
+read_test_key() {
+  if [[ -n "${TEST_KEY_FILE:-}" ]]; then
+    cat "${TEST_KEY_FILE}"
+  else
+    kubectl --context "${CONTEXTS[0]}" --namespace ci-cd --as "${CI_CD_USER}" \
+      get secret test-transactions --output jsonpath='{.data.test-key}' | base64 --decode
+  fi
 }
 
 # Prepares a harmless read-only request in PROBE_ARGUMENTS and PROBE_URL, for use with curl.
@@ -104,7 +133,7 @@ prepare_probe() {
     trap 'rm --recursive --force "${PROBE_FOLDER}"' EXIT
     {
       printf 'X-API-Key: '
-      kube "${CONTEXTS[0]}" get secret events-api --output jsonpath='{.data.api-key}' | base64 --decode
+      read_api_key
     } >"${PROBE_FOLDER}/header"
     PROBE_ARGUMENTS+=(--header "@${PROBE_FOLDER}/header")
     PROBE_URL="${BASE_URL}/events?limit=1"

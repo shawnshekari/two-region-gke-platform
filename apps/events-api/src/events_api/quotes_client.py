@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 import httpx
-from service_common.logging_setup import request_id_context
+from service_common.logging_setup import request_id_context, test_key_context
 
 logger = logging.getLogger(__name__)
 
@@ -22,10 +22,11 @@ class QuotesClient:
 
     def fetch(self, symbol: str) -> tuple[Decimal, datetime] | None:
         """Return the price and its time, or None if quotes-api cannot answer."""
-        request_id = request_id_context.get()
+        headers = {"X-Request-Id": request_id_context.get(), "X-Test-Key": test_key_context.get()}
         try:
             response = self._client.get(
-                f"/quote/{symbol}", headers={"X-Request-Id": request_id} if request_id else {}
+                f"/quote/{symbol}",
+                headers={name: value for name, value in headers.items() if value},
             )
             if response.status_code == httpx.codes.NOT_FOUND:
                 logger.warning(

@@ -37,6 +37,16 @@ expect_connection() {
   log_info "PASS: ${application} to ${host}:${port} is ${actual}."
 }
 
+expect_test_key_access() {
+  local expected="$1" description="$2" user="$3" actual
+  # The command also exits with 1 when the answer is no.
+  actual="$(kubectl --context "${CONTEXT}" --namespace ci-cd --as "${user}" \
+    auth can-i get secret/test-transactions 2>/dev/null || true)"
+  [[ "${actual}" == "${expected}" ]] ||
+    fail "May ${description} read the test key? Expected ${expected} and got '${actual}'."
+  log_info "PASS: may ${description} read the test key? ${actual}."
+}
+
 check_table_change_is_refused() {
   local answer
   answer="$(kube "${CONTEXT}" exec "deployment/events-api-$(traffic_setting events-api live)" -- python -c "
@@ -62,8 +72,14 @@ expect_status "events-api without a key" 401 "${BASE_URL}/events"
 expect_status "events-api with a wrong key" 401 --header "X-API-Key: wrong" "${BASE_URL}/events"
 expect_status "quotes-api needs no key" 200 "${BASE_URL}/quote/SCHW"
 expect_status "an unknown ticker is refused" 404 "${BASE_URL}/quote/NONE"
+expect_status "a test transaction with a wrong key" 403 --header "X-Test-Key: wrong" "${BASE_URL}/quote/SCHW"
 expect_status "the CPU load page is not public" 404 "${BASE_URL}/load"
 expect_status "health pages are not public" 404 "${BASE_URL}/health/ready"
+
+expect_test_key_access yes "the CI/CD user" "${CI_CD_USER}"
+for application in "${APPLICATIONS[@]}"; do
+  expect_test_key_access no "${application}" "system:serviceaccount:${NAMESPACE}:${application}"
+done
 
 DATABASE_HOST="$(kube "${CONTEXT}" get deployment "events-api-$(traffic_setting events-api live)" --output json |
   jq --raw-output '.spec.template.spec.containers[0].env[] | select(.name == "DATABASE_HOST").value')"

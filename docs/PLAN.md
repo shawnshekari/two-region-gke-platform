@@ -168,6 +168,17 @@ Profiler's documentation lists as supported.
 - Both services use one Helm chart with 2 to 4 replicas, CPU-based autoscaling, a pod
   disruption budget, resource requests and limits, and a non-root user.
 
+**Test transactions and the regression test**
+- A request with the header `X-Test-Key` is a test transaction. The key both marks the request
+  and proves that it came from the CI/CD user, so nobody else can label a request as a test.
+- Only the CI/CD user can read the key. The applications hold only its SHA-256 fingerprint, so
+  they can check a key but cannot reveal it. A wrong key gets a 403 response and a Warning.
+- Test events are stored with a marker, and customers never receive them. `events-api` passes
+  the key on to `quotes-api`, and every log line of a request says whether it was a test.
+- `tests/regression/` compares each ticker, company name and price range with a saved list. It
+  also stores an event and proves that customers cannot see it. The release script runs it
+  against each new version before any customer can reach that version.
+
 **The test that protects item 6:** with several replicas running, write events through
 the service address, then read from every pod directly. All pods must return the same
 events, and the events must still be there after every pod has been restarted.
@@ -182,7 +193,7 @@ RBAC (its own permission system) enforce the same four roles.
 | Dev | View applications, logs and dashboards | Change production or read secrets |
 | Ops | Manage clusters, network and database settings | Use the database password or the API key |
 | SRE | Release, roll back and run failovers | Change who has access |
-| CI/CD | Upload images and deploy | Change access or infrastructure |
+| CI/CD | Upload images, deploy, and send test transactions | Change access or infrastructure |
 
 - **Who holds each role** is a Terraform variable, so no real names are committed. For the
   tests, each role has a service account that Shawn can act as without creating a key.
@@ -210,7 +221,8 @@ serves customers while the other is idle or holds the next version.
    idle slot of the secondary cluster and checks it, then does the same in the primary. It
    stops at the first failure, and customers are not affected.
 2. **Test before release.** A request with a preview header reaches the idle slot through
-   the real load balancer. The header is a routing aid and not a security control.
+   the real load balancer. The header is a routing aid and not a security control. Every answer
+   must come from the new version, and the regression test must pass.
 3. **Match capacity.** The new slot must have as many ready pods as the live slot before it
    receives any customer traffic.
 4. **Shift traffic** from 10% to 50% to 100% by changing the route weights, and check the
@@ -361,7 +373,8 @@ is never committed and is deleted after the evidence is captured.
 | Call from `events-api` to `quotes-api` | Time spent in each service, and a Warning when the call fails | Cloud Trace and a BigQuery query |
 | Cloud Armor | Requests blocked, and by which rule | Dashboard |
 | API key | Requests refused with a 401 | Dashboard |
-| Ticker list | Requests for unknown tickers, and which ones | Dashboard and a BigQuery query |
+| Ticker list | Requests for unknown tickers, and which ones, without test transactions | Dashboard and a BigQuery query |
+| Test transactions | Refused attempts to send one with a wrong key | A BigQuery query |
 | Roles and access | Administrator changes, and changes that were refused | A BigQuery query on the audit log |
 | Network policies | Denied connections, with source and destination | A BigQuery query |
 | Image signing (Binary Authorization) | Deployments that were refused | A BigQuery query on the audit log |
@@ -475,6 +488,9 @@ Save everything in `docs/evidence/` with the date and the command that produced 
   lost, traffic keeps flowing but the routes cannot be changed until it is restored.
 - `events-api` uses one shared API key, which identifies an application and not a person. A
   real service would need user sign-in.
+- Test events stay in the database, because the application's account is not allowed to delete
+  anything. Each release of `events-api` adds two. A real service would remove old ones on a
+  schedule.
 
 ## The leadership summary (one page, at the top of the README)
 
@@ -512,6 +528,7 @@ Save everything in `docs/evidence/` with the date and the command that produced 
 ├── deploy/
 │   ├── charts/              (web-service for both applications, and traffic)
 │   └── values/              (settings of each application)
+├── tests/regression/        (checks a running version, and the saved answers)
 ├── local/                   (the local test cluster)
 ├── terraform/
 │   ├── modules/

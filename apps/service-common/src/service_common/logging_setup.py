@@ -18,6 +18,14 @@ from service_common.settings import CommonSettings
 
 # Set for each request, so that every log line written during it carries the same ID.
 request_id_context: ContextVar[str | None] = ContextVar("request_id", default=None)
+# Holds the key during a test transaction, so that it can be passed on to other services. It is
+# None for customers. The key itself is never logged.
+test_key_context: ContextVar[str | None] = ContextVar("test_key", default=None)
+
+
+def is_test_transaction() -> bool:
+    """Whether the current request was sent by the regression test."""
+    return test_key_context.get() is not None
 
 
 class CloudLoggingFormatter(logging.Formatter):
@@ -39,6 +47,8 @@ class CloudLoggingFormatter(logging.Formatter):
         }
         if request_id := request_id_context.get():
             entry["request_id"] = request_id
+            # Lets every query and dashboard panel leave out test transactions.
+            entry["test_transaction"] = is_test_transaction()
         span_context = trace.get_current_span().get_span_context()
         if span_context.is_valid:
             trace_id = trace.format_trace_id(span_context.trace_id)

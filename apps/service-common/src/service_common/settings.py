@@ -29,6 +29,9 @@ class CommonSettings(BaseSettings):
     # The network rules of a new pod take a moment to load, and until then it is blocked. The
     # startup checks therefore repeat failed steps for this long before they report them.
     startup_check_retry_seconds: float = Field(default=8.0, ge=0.0, le=20.0)
+    # The SHA-256 fingerprint of the key that marks test transactions. Only the CI/CD user has
+    # the key itself. When this is empty, every request that claims to be a test is refused.
+    test_key_sha256: str = Field(default="", pattern="^([0-9a-f]{64})?$")
     # Empty when the service runs outside Google Cloud.
     google_cloud_project: str = ""
     trace_exporter: Literal["none", "google_cloud"] = "none"

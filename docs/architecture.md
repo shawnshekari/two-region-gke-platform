@@ -70,7 +70,8 @@ flowchart TB
 ## How a new version is released
 
 Each application has a `blue` and a `green` slot in both clusters. The new version is
-installed in the idle slot, first in the secondary cluster and then in the primary. The load
+installed in the idle slot, first in the secondary cluster and then in the primary. A
+regression test must pass before customers can reach it. The load
 balancer then moves traffic to it in steps. The old version keeps running for 30 minutes, so
 a rollback is one change.
 

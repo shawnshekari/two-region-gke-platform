@@ -13,6 +13,9 @@ image:
 # Environment variables for the service.
 settings: {}
 
+# ConfigMaps whose entries become environment variables. A missing one stops the pod.
+configMaps: []
+
 # Files from Kubernetes Secrets, mounted in /run/secrets/app.
 # Each entry needs: secretName, key, fileName.
 secretFiles: []

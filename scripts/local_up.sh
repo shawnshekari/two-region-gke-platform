@@ -66,6 +66,23 @@ create_secrets() {
   rm --recursive --force "${folder}"
 }
 
+# Creates the CI/CD user and the key that marks test transactions, which only that user may
+# read. The applications receive only the fingerprint of the key.
+create_test_key() {
+  kubectl apply --filename "${REPOSITORY_ROOT}/local/ci-cd-user.yaml"
+  kubectl create namespace apps --dry-run=client --output yaml | kubectl apply --filename -
+  if ! kubectl --namespace ci-cd get secret test-transactions >/dev/null 2>&1; then
+    openssl rand -hex 24 | tr -d '\n' |
+      kubectl --namespace ci-cd create secret generic test-transactions --from-file=test-key=/dev/stdin
+  fi
+  local fingerprint
+  fingerprint="$(kubectl --namespace ci-cd get secret test-transactions --output jsonpath='{.data.test-key}' |
+    base64 --decode | sha256sum | cut --delimiter=' ' --fields=1)"
+  kubectl --namespace apps create configmap test-transactions \
+    --from-literal=TEST_KEY_SHA256="${fingerprint}" --dry-run=client --output yaml |
+    kubectl apply --filename -
+}
+
 # Starts Postgres without waiting, so that it starts up while Traefik does the same.
 start_database() {
   log_info "Creating the shared Postgres database."
@@ -96,6 +113,7 @@ create_gateway() {
 
 check_this_machine
 create_cluster
+create_test_key
 start_database
 wait_for_gateway_support
 create_gateway

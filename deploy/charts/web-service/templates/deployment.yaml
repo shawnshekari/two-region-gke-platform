@@ -30,6 +30,12 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          {{- if .Values.configMaps }}
+          envFrom:
+            {{- range .Values.configMaps }}
+            - configMapRef: {name: {{ . }}}
+            {{- end }}
+          {{- end }}
           env:
             {{- include "web-service.identity" . | nindent 12 }}
             {{- range $name, $value := .Values.settings }}

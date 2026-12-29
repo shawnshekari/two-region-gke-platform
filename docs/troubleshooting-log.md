@@ -118,3 +118,22 @@ node, and `events-api` tests its own dependencies when it starts.
 **Lesson.** The phase 1 checks only tested the path from outside the cluster to a pod. They
 passed because nothing had yet connected from one pod to another. A check proves only the
 path that it uses, so each kind of connection needs its own.
+
+## 2026-12-28 — A release preview that was answered by the wrong version
+
+**What broke.** The new regression test refused the release of `events-api` 1.2.0. Its message
+was "answered by 1.0.0, not 1.2.0". Customers were on 1.1.0 and were not affected.
+
+**Diagnosis.** The free slot still held 1.0.0 from an earlier release. Kubernetes replaces pods
+gradually, so the two old pods were still running and ready when the release script looked. The
+script only counted ready pods. It found two, which was enough, and started the preview. That
+preview checked the slot that answered, but not the version, so it passed as well.
+
+**Fix.** The script now waits until every pod in the slot runs the settings that were installed
+last. All preview answers must also come from the new version, or the release stops.
+
+**Proof.** With 1.0.0 put back in the free slot on purpose, the same release waited for the new
+pods, and all 60 preview requests were answered by 1.2.0.
+
+**Lesson.** The earlier release tests always started with an empty slot, so they never met this
+case. "Ready" is not enough. A release check has to ask which version is ready.

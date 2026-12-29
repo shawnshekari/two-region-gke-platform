@@ -26,12 +26,14 @@ API that is used on GKE.
 | `make check` | Proves that the nodes, metrics, Gateway path, database and service connections work |
 | `make test` | Checks the code style and runs the application tests |
 | `make deploy` | Builds both applications and installs them |
+| `make regression` | Proves that the live versions still give the expected answers |
 | `make check-apps` | Proves the access rules, shared data and autoscaling |
 | `make check-release VERSION=1.1.0` | Releases and rolls back both applications under steady traffic |
 | `make down` | Deletes the cluster and all of its data |
 
-You need podman, k3d, kubectl, Helm, jq, curl, openssl, Python 3 and uv. The scripts stop with a clear message
-if something is missing or if port 8082 is already in use.
+You need podman, k3d, kubectl, Helm, jq, curl, openssl, Python 3 and uv.
+The scripts stop with a clear message if something is missing or if port 8082 is already in
+use.
 
 The cluster has its own kubectl settings file, `local/schwab-test.kubeconfig`. Your normal
 kubectl settings are never read or changed, so a local test cannot reach a real cluster by

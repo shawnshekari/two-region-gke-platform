@@ -1,5 +1,6 @@
 """Connects the tests to a real, temporary Postgres. scripts/test_apps.sh starts it."""
 
+import hashlib
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -12,6 +13,7 @@ from events_api.settings import EventsSettings, MigrationSettings
 from fastapi.testclient import TestClient
 
 API_KEY = "test-api-key-with-enough-length"
+TEST_KEY = "test-transaction-key"
 APPLICATION_PASSWORD = "test-application-password"
 
 
@@ -57,6 +59,7 @@ def settings(common_values, secret_files, migration_settings) -> EventsSettings:
         **common_values,
         database_password_file=secret_files["application"],
         api_key_file=secret_files["api_key"],
+        test_key_sha256=hashlib.sha256(TEST_KEY.encode()).hexdigest(),
         # Nothing listens here, so quotes are unavailable unless a test replaces the client.
         quotes_api_url="http://127.0.0.1:9",
     )
@@ -66,6 +69,12 @@ def settings(common_values, secret_files, migration_settings) -> EventsSettings:
 def client(settings: EventsSettings) -> Iterator[TestClient]:
     with TestClient(create_application(settings), headers={"X-API-Key": API_KEY}) as client:
         yield client
+
+
+@pytest.fixture
+def test_key_header() -> dict[str, str]:
+    """The header that only the CI/CD user can send."""
+    return {"X-Test-Key": TEST_KEY}
 
 
 @pytest.fixture

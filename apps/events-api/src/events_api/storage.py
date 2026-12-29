@@ -16,26 +16,30 @@ from events_api.settings import EventsSettings
 # never change what a query does.
 FIND_EVENT = """
     SELECT event_id, event_type, symbol, payload, quote_price, quote_as_of,
-           received_by_cluster, received_at
+           received_by_cluster, received_at, is_test
     FROM events WHERE event_id = %s
 """
 ADD_EVENT = """
     INSERT INTO events (event_id, event_type, symbol, payload, quote_price, quote_as_of,
-                        received_by_cluster)
-    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        received_by_cluster, is_test)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     ON CONFLICT (event_id) DO NOTHING
     RETURNING event_id, event_type, symbol, payload, quote_price, quote_as_of,
-              received_by_cluster, received_at
+              received_by_cluster, received_at, is_test
 """
 LATEST_EVENTS = """
     SELECT event_id, event_type, symbol, payload, quote_price, quote_as_of,
-           received_by_cluster, received_at
+           received_by_cluster, received_at, is_test
     FROM events
-    WHERE (%(event_type)s::text IS NULL OR event_type = %(event_type)s)
+    WHERE is_test = %(is_test)s
+      AND (%(event_type)s::text IS NULL OR event_type = %(event_type)s)
     ORDER BY received_at DESC, event_id
     LIMIT %(limit)s
 """
-COUNT_BY_TYPE = "SELECT event_type, count(*) FROM events GROUP BY event_type ORDER BY event_type"
+COUNT_BY_TYPE = """
+    SELECT event_type, count(*) FROM events
+    WHERE is_test = %s GROUP BY event_type ORDER BY event_type
+"""
 
 
 @dataclass(frozen=True)
@@ -50,6 +54,7 @@ class StoredEvent:
     quote_as_of: datetime | None
     received_by_cluster: str
     received_at: datetime
+    is_test: bool
 
 
 class EventStorage:
@@ -94,6 +99,7 @@ class EventStorage:
         payload: dict[str, Any],
         quote: tuple[Decimal, datetime] | None,
         cluster_name: str,
+        is_test: bool,
     ) -> StoredEvent | None:
         """Store an event. Return None if its ID is already in use."""
         quote_price, quote_as_of = quote or (None, None)
@@ -111,23 +117,24 @@ class EventStorage:
                     quote_price,
                     quote_as_of,
                     cluster_name,
+                    is_test,
                 ),
             ).fetchone()
 
-    def latest(self, limit: int, event_type: str | None) -> list[StoredEvent]:
+    def latest(self, limit: int, event_type: str | None, is_test: bool) -> list[StoredEvent]:
         with (
             self._pool.connection() as connection,
             connection.cursor(row_factory=class_row(StoredEvent)) as cursor,
         ):
             return cursor.execute(
                 LATEST_EVENTS,
-                {"event_type": event_type, "limit": limit},
+                {"event_type": event_type, "limit": limit, "is_test": is_test},
             ).fetchall()
 
-    def count_by_type(self) -> dict[str, int]:
+    def count_by_type(self, is_test: bool) -> dict[str, int]:
         with (
             self._pool.connection() as connection,
             connection.cursor(row_factory=tuple_row) as cursor,
         ):
-            rows = cursor.execute(COUNT_BY_TYPE).fetchall()
+            rows = cursor.execute(COUNT_BY_TYPE, (is_test,)).fetchall()
             return dict(rows)

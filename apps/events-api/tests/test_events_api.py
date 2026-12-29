@@ -44,6 +44,35 @@ def test_reusing_an_id_for_a_different_event_is_refused(client: TestClient) -> N
     assert client.post("/events", json=event | {"payload": {"n": 2}}).status_code == 409
 
 
+def test_customers_never_see_test_events(client: TestClient, test_key_header) -> None:
+    event = new_event(event_type="regression_event")
+    created = client.post("/events", json=event, headers=test_key_header)
+    assert created.json()["is_test"] is True
+    query = {"event_type": "regression_event"}
+    assert client.get("/events", params=query).json() == []
+    assert "regression_event" not in client.get("/events/stats").json()["events_by_type"]
+    [seen_by_test] = client.get("/events", params=query, headers=test_key_header).json()
+    assert seen_by_test["event_id"] == event["event_id"]
+    # A customer who happens to use the same ID must not be given the test event.
+    assert client.post("/events", json=event).status_code == 409
+
+
+def test_the_test_key_is_passed_on_to_quotes_api(
+    client: TestClient, test_key_header, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    received: list[dict[str, str]] = []
+
+    def get(*_arguments, headers: dict[str, str], **_options) -> httpx.Response:
+        received.append(headers)
+        return httpx.Response(404, request=httpx.Request("GET", "http://quotes-api"))
+
+    monkeypatch.setattr(httpx.Client, "get", get)
+    client.post("/events", json=new_event(symbol="SCHW"), headers=test_key_header)
+    client.post("/events", json=new_event(symbol="SCHW"))
+    assert received[0]["X-Test-Key"] == test_key_header["X-Test-Key"]
+    assert "X-Test-Key" not in received[1]
+
+
 def test_two_instances_share_the_same_data(client: TestClient, settings: EventsSettings) -> None:
     other_settings = settings.model_copy(update={"cluster_name": "cluster-two"})
     with TestClient(create_application(other_settings), headers=client.headers) as other:

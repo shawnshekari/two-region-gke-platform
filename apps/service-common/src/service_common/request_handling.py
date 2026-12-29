@@ -1,7 +1,9 @@
 """What happens around every request: IDs, response headers, logs and unexpected errors."""
 
+import hashlib
 import logging
 import re
+import secrets
 import time
 import uuid
 from collections.abc import Awaitable, Callable, MutableMapping
@@ -11,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from service_common.logging_setup import request_id_context
+from service_common.logging_setup import request_id_context, test_key_context
 from service_common.settings import CommonSettings
 
 logger = logging.getLogger(__name__)
@@ -45,6 +47,7 @@ class RequestHandlingMiddleware:
 
     def __init__(self, app: Any, settings: CommonSettings) -> None:
         self._app = app
+        self._test_key_sha256 = settings.test_key_sha256
         # These headers show which cluster and version answered. The failover and release
         # tests depend on them.
         self._identity_headers = [
@@ -52,6 +55,12 @@ class RequestHandlingMiddleware:
             (b"x-release-slot", settings.release_slot.encode()),
             (b"x-app-version", settings.app_version.encode()),
         ]
+
+    def _is_valid_test_key(self, supplied_key: str) -> bool:
+        fingerprint = hashlib.sha256(supplied_key.encode()).hexdigest()
+        return bool(self._test_key_sha256) and secrets.compare_digest(
+            fingerprint, self._test_key_sha256
+        )
 
     async def __call__(self, scope: Message, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -62,6 +71,11 @@ class RequestHandlingMiddleware:
         supplied_id = headers.get(b"x-request-id", b"").decode("latin-1")
         request_id = supplied_id if SAFE_REQUEST_ID.fullmatch(supplied_id) else str(uuid.uuid4())
         context_token = request_id_context.set(request_id)
+        supplied_test_key = headers.get(b"x-test-key", b"").decode("latin-1") or None
+        test_key_is_valid = supplied_test_key is not None and self._is_valid_test_key(
+            supplied_test_key
+        )
+        test_key_token = test_key_context.set(supplied_test_key if test_key_is_valid else None)
         started_at = time.perf_counter()
         response_status: int | None = None
         body_messages: list[Message] = []
@@ -79,6 +93,8 @@ class RequestHandlingMiddleware:
                     *self._identity_headers,
                     (b"x-request-id", request_id.encode()),
                 ]
+                if test_key_is_valid:
+                    message["headers"].append((b"x-test-transaction", b"true"))
             await send(message)
 
         async def respond(status: int, detail: str) -> None:
@@ -88,6 +104,14 @@ class RequestHandlingMiddleware:
                 await response(scope, receive, identified_send)
 
         try:
+            if supplied_test_key is not None and not test_key_is_valid:
+                # Treating this as a customer request would mix test data with real data.
+                logger.warning(
+                    "Refused a test transaction with a wrong key",
+                    extra={"fields": {"kind": "refused_test_transaction"}},
+                )
+                await respond(403, "Test transactions are limited to the CI/CD user.")
+                return
             # The size is checked here because FastAPI would report it as a generic error.
             if scope["method"] not in ("GET", "HEAD"):
                 limited_body = await _read_limited_body(receive)
@@ -103,6 +127,7 @@ class RequestHandlingMiddleware:
         finally:
             duration_ms = round((time.perf_counter() - started_at) * 1000, 2)
             self._write_request_log(scope, response_status or 500, duration_ms)
+            test_key_context.reset(test_key_token)
             request_id_context.reset(context_token)
 
     @staticmethod

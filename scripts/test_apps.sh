@@ -38,8 +38,9 @@ done
 cd "${REPOSITORY_ROOT}/apps"
 uv sync --quiet --frozen --all-packages
 log_info "Checking code style."
-uv run --frozen ruff check .
-uv run --frozen ruff format --check .
+# The regression test is outside this folder, but follows the same rules.
+uv run --frozen ruff check --config pyproject.toml . ../tests
+uv run --frozen ruff format --check --config pyproject.toml . ../tests
 log_info "Running the tests."
 # The two groups share nothing, so they run at the same time.
 uv run --frozen pytest --quiet events-api/tests >"${SECRETS_FOLDER}/events.log" 2>&1 &

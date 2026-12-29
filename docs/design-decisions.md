@@ -100,3 +100,9 @@ except that the database options are turned on for the recovery tests.
 ## Decisions made during the build
 
 Each new decision is added here with its date and reason.
+
+**2026-12-28: test transactions are marked with a key and not with a simple flag.** A flag such
+as `test=true` could be sent by anyone, who could then hide real activity from the dashboards.
+The key proves who sent the request. The services store only a fingerprint of it, so a leak from
+a service does not reveal the key. The key is a shared secret, so in a larger organization we
+would replace it with short-lived identity tokens issued to the CI/CD system.

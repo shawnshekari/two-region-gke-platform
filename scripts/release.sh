@@ -26,7 +26,7 @@ readonly SETTLE_SECONDS="${SETTLE_SECONDS:-3}"
 
 require_valid_application "${APPLICATION}"
 require_valid_version "${VERSION}"
-require_commands kubectl helm jq curl
+require_commands kubectl helm jq curl python3
 
 LIVE_SLOT="$(traffic_setting "${APPLICATION}" live)"
 NEW_SLOT="$(other_slot "${LIVE_SLOT}")"
@@ -45,8 +45,11 @@ check_answers() {
     log_error "${description}: ${failures} of ${REQUESTS_PER_CHECK} requests failed."
     return 1
   fi
+  # The version is compared as well as the slot, so that an older version cannot pass as new.
+  NEW_VERSION_ANSWERS="$(grep --count --fixed-strings --line-regexp \
+    "200 ${NEW_SLOT} ${VERSION}" <<<"${answers}" || true)"
   log_info "${description}: ${REQUESTS_PER_CHECK} requests, no failures," \
-    "$(grep --count " ${NEW_SLOT} " <<<"${answers}" || true) answered by the new version."
+    "${NEW_VERSION_ANSWERS} answered by the new version."
 }
 
 install_new_version() {
@@ -69,6 +72,11 @@ check_before_release() {
   sleep "${SETTLE_SECONDS}"
   check_answers "Preview of ${VERSION}" --header "X-Release-Preview: true" ||
     fail "The new version failed its preview. Customers were not affected."
+  [[ "${NEW_VERSION_ANSWERS}" -eq "${REQUESTS_PER_CHECK}" ]] ||
+    fail "Another version answered some of the preview. Customers were not affected."
+  "${REPOSITORY_ROOT}/scripts/check_regression.sh" "${APPLICATION}" \
+    --preview --expect-version "${VERSION}" ||
+    fail "The new version failed the regression test. Customers were not affected."
 }
 
 shift_traffic() {

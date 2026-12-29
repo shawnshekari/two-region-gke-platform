@@ -1,2 +1,4 @@
 # Settings of quotes-api that are the same in every cluster.
 applicationName: quotes-api
+# Holds the fingerprint of the key that marks test transactions, but not the key itself.
+configMaps: [test-transactions]

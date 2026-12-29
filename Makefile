@@ -1,7 +1,7 @@
 # Short commands for local work. The work itself is done in scripts/.
 .DEFAULT_GOAL := help
 VERSION ?= 1.0.0
-.PHONY: help up check test images deploy check-apps check-release down
+.PHONY: help up check test images deploy regression check-apps check-release down
 
 help: ## Show the available commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -20,6 +20,9 @@ images: ## Build both images and load them into the test cluster (VERSION=1.0.0)
 
 deploy: images ## Build and install both applications (VERSION=1.0.0)
 	@./scripts/deploy_apps.sh $(VERSION)
+
+regression: ## Prove that the live versions still answer correctly
+	@./scripts/check_regression.sh
 
 check-apps: ## Prove access rules, shared data and autoscaling
 	@./scripts/check_access.sh

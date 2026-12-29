@@ -19,6 +19,7 @@ from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from opentelemetry.instrumentation.psycopg import PsycopgInstrumentor
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from service_common.connectivity import Dependency, check_dependencies
+from service_common.logging_setup import is_test_transaction
 from service_common.request_handling import install_request_handling
 from service_common.telemetry import configure_tracing
 
@@ -70,6 +71,8 @@ class Event(BaseModel):
     quote_as_of: datetime | None
     received_by_cluster: str
     received_at: datetime
+    # True for events sent by the regression test. Customers never receive these.
+    is_test: bool
 
 
 def _report_database_problem(_request: Request, error: Exception) -> JSONResponse:
@@ -167,6 +170,7 @@ def create_application(settings: EventsSettings) -> FastAPI:
             new_event.payload,
             quote,
             settings.cluster_name,
+            is_test_transaction(),
         )
         if stored is not None:
             return Event.model_validate(stored)
@@ -175,10 +179,11 @@ def create_application(settings: EventsSettings) -> FastAPI:
         existing = storage.find(new_event.event_id)
         if existing is None:
             raise RuntimeError("An event disappeared between two queries")
-        if (existing.event_type, existing.symbol, existing.payload) != (
+        if (existing.event_type, existing.symbol, existing.payload, existing.is_test) != (
             new_event.event_type,
             new_event.symbol,
             new_event.payload,
+            is_test_transaction(),
         ):
             logger.warning("Refused a different event with an ID that is already in use")
             raise HTTPException(409, "This event_id already belongs to a different event.")
@@ -190,11 +195,13 @@ def create_application(settings: EventsSettings) -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
         event_type: Annotated[str | None, Query(pattern=EVENT_TYPE_PATTERN)] = None,
     ) -> list[Event]:
-        return [Event.model_validate(event) for event in storage.latest(limit, event_type)]
+        # Customers see customer events, and the regression test sees only its own.
+        events = storage.latest(limit, event_type, is_test_transaction())
+        return [Event.model_validate(event) for event in events]
 
     @protected.get("/events/stats")
     def count_events() -> dict[str, dict[str, int]]:
-        return {"events_by_type": storage.count_by_type()}
+        return {"events_by_type": storage.count_by_type(is_test_transaction())}
 
     app.include_router(protected)
     return app

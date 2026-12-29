@@ -1,5 +1,6 @@
 """Checks the behaviour that every service shares."""
 
+import hashlib
 import io
 import json
 import logging
@@ -12,7 +13,9 @@ from service_common.logging_setup import build_formatter
 from service_common.request_handling import MAXIMUM_BODY_BYTES, install_request_handling
 from service_common.settings import CommonSettings, load_settings
 
+TEST_KEY = "a-long-random-test-key"
 SETTINGS = CommonSettings(
+    test_key_sha256=hashlib.sha256(TEST_KEY.encode()).hexdigest(),
     service_name="test-service",
     app_version="1.2.3",
     cluster_name="test-cluster",
@@ -132,3 +135,26 @@ def test_bad_settings_stop_the_process_and_name_the_problem(
         load_settings(CommonSettings)
     assert stopped.value.code == 1
     assert "RELEASE_SLOT" in caplog.text
+
+
+def test_a_valid_test_key_marks_the_request(client: TestClient, read_logs) -> None:
+    response = client.get("/items/1", headers={"X-Test-Key": TEST_KEY})
+    assert response.headers["x-test-transaction"] == "true"
+    client.get("/items/1")
+    marks = [entry["test_transaction"] for entry in read_logs() if entry.get("kind") == "request"]
+    assert marks == [True, False]
+
+
+def test_a_wrong_test_key_is_refused_and_never_logged(client: TestClient, read_logs) -> None:
+    response = client.get("/items/1", headers={"X-Test-Key": "wrong-key-value"})
+    assert response.status_code == 403
+    assert "x-test-transaction" not in response.headers
+    entries = read_logs()
+    assert any(entry.get("kind") == "refused_test_transaction" for entry in entries)
+    assert "wrong-key-value" not in json.dumps(entries)
+
+
+def test_no_key_is_valid_when_test_transactions_are_off() -> None:
+    app = FastAPI()
+    install_request_handling(app, SETTINGS.model_copy(update={"test_key_sha256": ""}))
+    assert TestClient(app).get("/", headers={"X-Test-Key": TEST_KEY}).status_code == 403
