@@ -611,7 +611,7 @@ analysis. This was the plan:
     ├── design-decisions.md  ├── bigquery.md
     ├── first-cloud-session.md  ├── local-environment.md
     ├── troubleshooting-log.md  ├── runbooks.md
-    ├── how-ai-was-used.md   ├── PLAN.md, troubleshooting-log.md
+    ├── how-ai-was-used.md   ├── PLAN.md
     ├── images/              (pictures from the Google Cloud session)
     └── assets/              (diagrams and the dashboard screenshot)
 ```

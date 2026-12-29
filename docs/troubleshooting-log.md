@@ -2,8 +2,7 @@
 
 A running log of the real issues hit during the build. Each
 entry records the date, what broke, how it was diagnosed, the fix, and what it taught.
-The best issue gets written up as `docs/troubleshooting.md`, the grading deliverable,
-at the end.
+The finished troubleshooting scenario is in [the first cloud session](first-cloud-session.md).
 
 ---
 
