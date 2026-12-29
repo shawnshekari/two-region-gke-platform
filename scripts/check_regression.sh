@@ -21,7 +21,7 @@ read_api_key >"${FOLDER}/api-key" || fail "The events-api key could not be read.
 for application in "${selected[@]}"; do
   result="$(python3 "${REPOSITORY_ROOT}/tests/regression/run_regression.py" "${application}" \
     --base-url "${BASE_URL}" --test-key-file "${FOLDER}/test-key" \
-    --api-key-file "${FOLDER}/api-key" "$@")" || {
+    --api-key-file "${FOLDER}/api-key" ${CERTIFICATE_ARGUMENTS[@]+"${CERTIFICATE_ARGUMENTS[@]}"} "$@")" || {
     log_error "${result}"
     fail "The regression test of ${application} failed."
   }

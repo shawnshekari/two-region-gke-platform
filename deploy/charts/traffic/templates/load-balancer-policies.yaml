@@ -1,0 +1,49 @@
+{{- if and .Values.multiCluster.enabled .Values.multiCluster.isPrimary }}
+# Settings of Google's load balancer. Both slots get them, even while one is empty, so that a new
+# version can never receive a request that Cloud Armor has not checked.
+{{- $securityPolicy := required "multiCluster.securityPolicy is required" .Values.multiCluster.securityPolicy }}
+{{- range $name, $app := .Values.applications }}
+{{- range $slot := list "blue" "green" }}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: {{ $name }}-{{ $slot }}
+spec:
+  default:
+    securityPolicy: {{ $securityPolicy }}
+    timeoutSec: 30
+    connectionDraining:
+      drainingTimeoutSec: 30
+    logging:
+      enabled: true
+      # Out of 1,000,000, so every request is recorded.
+      sampleRate: 1000000
+  targetRef:
+    group: net.gke.io
+    kind: ServiceImport
+    name: {{ $name }}-{{ $slot }}
+---
+# A pod that is not ready, for example because it lost the database, gets no requests.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: {{ $name }}-{{ $slot }}
+spec:
+  default:
+    checkIntervalSec: 5
+    timeoutSec: 4
+    healthyThreshold: 1
+    unhealthyThreshold: 2
+    config:
+      type: HTTP
+      httpHealthCheck:
+        port: 8080
+        requestPath: /health/ready
+  targetRef:
+    group: net.gke.io
+    kind: ServiceImport
+    name: {{ $name }}-{{ $slot }}
+{{- end }}
+{{- end }}
+{{- end }}

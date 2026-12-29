@@ -17,7 +17,7 @@ cut --delimiter=' ' --fields=2 "${PROBE_FOLDER}/header" >"${PROBE_FOLDER}/key"
 log_info "Sending ${REQUESTS_PER_SECOND} requests per second to both applications."
 python3 "${SCRIPTS}/steady_traffic.py" "${BASE_URL}/quote/SCHW" "${BASE_URL}/events?limit=5" \
   --rate "${REQUESTS_PER_SECOND}" --seconds 900 --stop-file "${PROBE_FOLDER}/stop" \
-  --api-key-file "${PROBE_FOLDER}/key" >"${PROBE_FOLDER}/report.json" &
+  --api-key-file "${PROBE_FOLDER}/key" ${CERTIFICATE_ARGUMENTS[@]+"${CERTIFICATE_ARGUMENTS[@]}"} >"${PROBE_FOLDER}/report.json" &
 traffic_process=$!
 trap 'touch "${PROBE_FOLDER}/stop"; wait "${traffic_process}" || true; rm --recursive --force "${PROBE_FOLDER}"' EXIT
 

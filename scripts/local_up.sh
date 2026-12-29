@@ -3,6 +3,7 @@
 # It is safe to run again: an existing cluster is kept and its settings are re-applied.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
+require_local_target
 require_no_arguments "$@"
 
 check_this_machine() {

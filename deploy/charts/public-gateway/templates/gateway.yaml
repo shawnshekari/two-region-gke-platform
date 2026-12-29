@@ -1,0 +1,40 @@
+# Google turns this into one global load balancer for all clusters.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+spec:
+  gatewayClassName: gke-l7-global-external-managed-mc
+  addresses:
+    - type: NamedAddress
+      value: {{ required "address is required" .Values.address }}
+  listeners:
+    # There is no listener for plain HTTP, so nothing can be sent without encryption.
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        options:
+          networking.gke.io/pre-shared-certs: {{ required "certificate is required" .Values.certificate }}
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        # Only the applications may publish addresses.
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels: {kubernetes.io/metadata.name: apps}
+---
+# Refuses old and weak encryption.
+apiVersion: networking.gke.io/v1
+kind: GCPGatewayPolicy
+metadata:
+  name: public
+spec:
+  default:
+    sslPolicy: {{ required "sslPolicy is required" .Values.sslPolicy }}
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public

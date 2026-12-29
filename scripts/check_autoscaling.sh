@@ -3,6 +3,7 @@
 # cluster, because the load page is not public.
 source "$(dirname "${BASH_SOURCE[0]}")/apps_common.sh"
 
+require_local_target
 require_no_arguments "$@"
 require_commands kubectl helm jq
 readonly CONTEXT="${CONTEXTS[0]}"

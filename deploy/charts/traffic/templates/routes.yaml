@@ -4,6 +4,8 @@
 {{- $weight := int $app.candidateWeight }}
 {{- if or (lt $weight 0) (gt $weight 100) }}{{ fail (printf "%s: candidateWeight must be 0 to 100" $name) }}{{ end }}
 {{- if and (gt $weight 0) (not $app.candidate) }}{{ fail (printf "%s: candidateWeight needs a candidate" $name) }}{{ end }}
+{{- $multiCluster := $.Values.multiCluster.enabled }}
+{{- if or (not $multiCluster) $.Values.multiCluster.isPrimary }}
 ---
 # Sends public requests for {{ $name }} to its release slots.
 apiVersion: gateway.networking.k8s.io/v1
@@ -22,15 +24,16 @@ spec:
           headers:
             - {name: X-Release-Preview, value: "true"}
       backendRefs:
-        - {name: {{ $name }}-{{ $app.candidate }}, port: 80}
+        {{- include "traffic.backend" (dict "name" (printf "%s-%s" $name $app.candidate) "multiCluster" $multiCluster) | nindent 8 }}
     {{- end }}
     - matches:
         - path: {type: PathPrefix, value: {{ $app.pathPrefix }}}
       backendRefs:
-        - {name: {{ $name }}-{{ $app.live }}, port: 80, weight: {{ sub 100 $weight }}}
+        {{- include "traffic.backend" (dict "name" (printf "%s-%s" $name $app.live) "weight" (sub 100 $weight) "multiCluster" $multiCluster) | nindent 8 }}
         {{- if $app.candidate }}
-        - {name: {{ $name }}-{{ $app.candidate }}, port: 80, weight: {{ $weight }}}
+        {{- include "traffic.backend" (dict "name" (printf "%s-%s" $name $app.candidate) "weight" $weight "multiCluster" $multiCluster) | nindent 8 }}
         {{- end }}
+{{- end }}
 ---
 # The address for calls to {{ $name }} from inside the cluster.
 apiVersion: v1

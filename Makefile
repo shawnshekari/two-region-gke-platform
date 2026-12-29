@@ -15,7 +15,7 @@ check: ## Prove that the local test cluster works
 test: ## Check the code style and run the application tests
 	@./scripts/test_apps.sh
 
-check-config: ## Check the scripts, Helm charts, GitHub workflow and libraries
+check-config: ## Check the scripts, Helm charts, session tests, workflow and libraries
 	@./scripts/check_config.sh
 	@./scripts/check_libraries.sh
 

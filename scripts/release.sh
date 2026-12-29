@@ -65,9 +65,26 @@ install_new_version() {
   done
 }
 
+# Waits until the load balancer sends preview requests to the new version. Customers cannot see it
+# yet, so failed requests do no harm here. Five answers in a row count as ready, even if they are
+# errors, because the next check judges the answers. A broken version is then refused at once.
+wait_for_preview() {
+  local answers_in_a_row=0 deadline=$((SECONDS + READY_TIMEOUT_SECONDS)) answer
+  while ((answers_in_a_row < 5)); do
+    ((SECONDS < deadline)) || fail "The preview did not reach ${VERSION} in time. Customers were not affected."
+    answer="$(curl "${PROBE_ARGUMENTS[@]}" --header "X-Release-Preview: true" "${PROBE_URL}" || true)"
+    if [[ "${answer}" == *" ${NEW_SLOT} ${VERSION}" ]]; then
+      answers_in_a_row=$((answers_in_a_row + 1))
+    else
+      answers_in_a_row=0
+      sleep 1
+    fi
+  done
+}
+
 check_before_release() {
   change_traffic_everywhere "${APPLICATION}" "candidate=${NEW_SLOT}"
-  sleep "${SETTLE_SECONDS}"
+  wait_for_preview
   check_answers "Preview of ${VERSION}" --header "X-Release-Preview: true" ||
     fail "The new version failed its preview. Customers were not affected."
   [[ "${NEW_VERSION_ANSWERS}" -eq "${REQUESTS_PER_CHECK}" ]] ||

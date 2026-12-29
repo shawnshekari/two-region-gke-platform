@@ -1,0 +1,14 @@
+# Records every connection that a network policy blocks. The foundation stack copies the records to
+# BigQuery. Allowed connections are not recorded, because there are far too many of them.
+apiVersion: networking.gke.io/v1alpha1
+kind: NetworkLogging
+metadata:
+  name: default
+spec:
+  cluster:
+    allow:
+      log: false
+      delegate: false
+    deny:
+      log: true
+      delegate: false

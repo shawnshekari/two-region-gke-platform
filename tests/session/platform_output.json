@@ -1,0 +1,13 @@
+{
+  "clusters": {"value": {
+    "us-central1": {"name": "apps-us-central1", "location": "us-central1-a", "role": "primary"},
+    "us-east1": {"name": "apps-us-east1", "location": "us-east1-b", "role": "secondary"}
+  }},
+  "public_url": {"value": "https://203.0.113.10"},
+  "public_certificate": {"value": "a test certificate\n"},
+  "gateway": {"value": {
+    "address": "public-gateway", "certificate": "public-self-signed",
+    "ssl_policy": "public-gateway", "security_policy": "public-gateway"
+  }},
+  "database": {"value": {"instance": "events-000000", "host": "10.100.0.3", "network": "10.100.0.0/16", "replicas": {}}}
+}

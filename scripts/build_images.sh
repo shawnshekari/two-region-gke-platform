@@ -3,6 +3,7 @@
 # Usage: scripts/build_images.sh 1.2.3
 source "$(dirname "${BASH_SOURCE[0]}")/apps_common.sh"
 
+require_local_target
 [[ $# -eq 1 ]] || fail "Usage: $0 VERSION"
 readonly VERSION="$1"
 require_valid_version "${VERSION}"

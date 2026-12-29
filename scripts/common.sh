@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared settings and helpers for the local scripts. Other scripts load this file with
+# Shared settings and helpers for all scripts. Other scripts load this file with
 # "source", so that logging, error handling and cluster settings are the same everywhere.
 set -Eeuo pipefail
 
@@ -9,9 +9,24 @@ readonly CLUSTER_NAME="schwab-test"
 # shellcheck disable=SC2034 # Used by the scripts that load this file.
 readonly LOCAL_HTTP_PORT="8082"
 
-# A separate kubectl settings file. The default one may point at a real cloud cluster, and
-# nothing in these scripts should ever be able to reach that by accident.
-export KUBECONFIG="${REPOSITORY_ROOT}/local/${CLUSTER_NAME}.kubeconfig"
+# Which clusters the scripts work on: "local" or "cloud". The cloud must be asked for each time.
+# Scripts that a script starts work on the same clusters.
+export TARGET="${TARGET:-local}"
+readonly TARGET
+# scripts/session_start.sh puts everything about a running cloud session in this folder.
+readonly SESSION_FOLDER="${REPOSITORY_ROOT}/session"
+
+# A separate kubectl settings file for each target. The default file may point at the clusters of
+# another project, and nothing in these scripts should ever be able to reach those by accident.
+case "${TARGET}" in
+  local) KUBECONFIG="${REPOSITORY_ROOT}/local/${CLUSTER_NAME}.kubeconfig" ;;
+  cloud) KUBECONFIG="${SESSION_FOLDER}/clusters.kubeconfig" ;;
+  *)
+    echo "TARGET must be local or cloud, not '${TARGET}'." >&2
+    exit 1
+    ;;
+esac
+export KUBECONFIG
 
 # k3d speaks to podman through its Docker-compatible socket and needs both variables.
 # They are set here even if the caller has others, because another engine will not work.
@@ -56,6 +71,10 @@ require_whole_number() {
   if [[ ! "${value}" =~ ^[0-9]{1,9}$ ]] || ((10#${value} < lowest || 10#${value} > highest)); then
     fail "${name} must be a whole number from ${lowest} to ${highest}, not '${value}'."
   fi
+}
+
+require_local_target() {
+  [[ "${TARGET}" == "local" ]] || fail "$0 only works on the local test cluster."
 }
 
 # Refuses arguments that a script does not use, because they are probably a mistake.

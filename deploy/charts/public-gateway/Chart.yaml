@@ -1,0 +1,6 @@
+# The public address of all clusters together. Terraform creates the address, the certificate and
+# the firewall, and this chart connects them.
+apiVersion: v2
+name: public-gateway
+description: The public entry point in Google Cloud. It is installed in the primary cluster only.
+version: 0.1.0

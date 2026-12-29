@@ -1,0 +1,5 @@
+# Names of things that the Terraform platform stack created. None has a default, so that a missing
+# one stops the installation.
+address: ""
+certificate: ""
+sslPolicy: ""

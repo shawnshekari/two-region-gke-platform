@@ -16,7 +16,7 @@ for context in "${CONTEXTS[@]}"; do
 done
 for context in "${CONTEXTS[@]}"; do
   log_info "Installing traffic rules and both applications in ${context}."
-  helm_in "${context}" install traffic "${CHARTS}/traffic" --values "${VALUES_FOLDER}/traffic.yaml" >/dev/null
+  helm_in "${context}" install traffic "${CHARTS}/traffic" --values "${VALUES_FOLDER}/${context}/traffic.yaml" >/dev/null
   # Both start at the same time. events-api works without quotes-api, so the order is free.
   installations=()
   for application in "${APPLICATIONS[@]}"; do

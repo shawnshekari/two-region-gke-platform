@@ -8,6 +8,9 @@ version: ""
 clusterName: ""
 image:
   repository: ""
+  # The exact content, as sha256:... Google Cloud only runs images that are named this way,
+  # because a signature belongs to the content and not to a version number.
+  digest: ""
   pullPolicy: IfNotPresent
 
 # Environment variables for the service.
@@ -16,9 +19,20 @@ settings: {}
 # ConfigMaps whose entries become environment variables. A missing one stops the pod.
 configMaps: []
 
-# Files from Kubernetes Secrets, mounted in /run/secrets/app.
-# Each entry needs: secretName, key, fileName.
+# Secret files, mounted in /run/secrets/app. Each entry needs fileName. For a Kubernetes Secret it
+# also needs secretName and key, and for Secret Manager it needs secretManagerName.
 secretFiles: []
+
+# Set the project to read the files from Google's Secret Manager instead of Kubernetes Secrets.
+secretManager:
+  project: ""
+
+# Makes this slot available to the load balancer that all clusters share.
+multiCluster: false
+
+# How long a pod keeps serving after it was told to stop. The load balancer needs this time to
+# notice, and a global one needs longer than a local one.
+stopDelaySeconds: 10
 
 resources:
   requests:

@@ -39,3 +39,6 @@ kubeconfig_*
 .vscode/
 .idea/
 .DS_Store
+
+# Settings, keys and logs of a running Google Cloud session
+/session/

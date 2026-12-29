@@ -2,6 +2,7 @@
 # Deletes the local test cluster and everything stored in it. Running it twice is harmless.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
+require_local_target
 require_no_arguments "$@"
 require_commands k3d jq
 require_podman_socket

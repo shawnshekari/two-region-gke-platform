@@ -8,8 +8,8 @@ settings:
   # The traffic chart points this address at the live slot of quotes-api.
   QUOTES_API_URL: http://quotes-api-internal
 secretFiles:
-  - {secretName: events-api, key: database-password, fileName: database-password}
-  - {secretName: events-api, key: api-key, fileName: api-key}
+  - {secretName: events-api, key: database-password, fileName: database-password, secretManagerName: events-api-database-password}
+  - {secretName: events-api, key: api-key, fileName: api-key, secretManagerName: events-api-key}
 migrations:
   enabled: true
   command: [python, -m, events_api.migrate]
@@ -17,5 +17,5 @@ migrations:
     MIGRATION_PASSWORD_FILE: /run/secrets/app/migration-password
     APPLICATION_PASSWORD_FILE: /run/secrets/app/database-password
   secretFiles:
-    - {secretName: events-api-migrations, key: migration-password, fileName: migration-password}
-    - {secretName: events-api, key: database-password, fileName: database-password}
+    - {secretName: events-api-migrations, key: migration-password, fileName: migration-password, secretManagerName: events-api-migration-password}
+    - {secretName: events-api, key: database-password, fileName: database-password, secretManagerName: events-api-database-password}

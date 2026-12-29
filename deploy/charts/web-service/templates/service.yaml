@@ -9,3 +9,12 @@ spec:
     - name: http
       port: 80
       targetPort: http
+{{- if .Values.multiCluster }}
+---
+# Joins this slot with the same slot in the other clusters. Google then creates a ServiceImport
+# with the same name, which the public routes point at.
+apiVersion: net.gke.io/v1
+kind: ServiceExport
+metadata:
+  name: {{ include "web-service.name" . }}
+{{- end }}

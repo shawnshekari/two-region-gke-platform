@@ -12,7 +12,14 @@ release-slot: {{ .Values.releaseSlot }}
 {{- end }}
 
 {{- define "web-service.image" -}}
-{{ required "image.repository is required" .Values.image.repository }}:{{ required "version is required" .Values.version }}
+{{- $repository := required "image.repository is required" .Values.image.repository -}}
+{{- $version := required "version is required" .Values.version -}}
+{{- if .Values.image.digest -}}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" .Values.image.digest) }}{{ fail "image.digest must look like sha256:..." }}{{ end -}}
+{{ $repository }}@{{ .Values.image.digest }}
+{{- else -}}
+{{ $repository }}:{{ $version }}
+{{- end -}}
 {{- end }}
 
 {{- define "web-service.identity" -}}
@@ -40,17 +47,37 @@ seccompProfile:
   type: RuntimeDefault
 {{- end }}
 
-{{/* Combines files from several Secrets into one folder. Takes a list of entries. */}}
+{{/*
+Puts secret files into one folder. Takes: files, the list of entries; name, the name of the
+SecretProviderClass; and project, which is empty when the files are in Kubernetes Secrets.
+*/}}
 {{- define "web-service.secretVolume" -}}
 - name: secrets
+  {{- if .project }}
+  csi:
+    driver: secrets-store-gke.csi.k8s.io
+    readOnly: true
+    volumeAttributes:
+      secretProviderClass: {{ .name }}
+  {{- else }}
   projected:
     defaultMode: 0440
     sources:
-      {{- range . }}
+      {{- range .files }}
       - secret:
           name: {{ .secretName }}
           items:
             - key: {{ .key }}
               path: {{ .fileName }}
       {{- end }}
+  {{- end }}
+{{- end }}
+
+{{/* Lists the files that Secret Manager should deliver. Takes: files and project. */}}
+{{- define "web-service.secretManagerFiles" -}}
+{{- $project := .project -}}
+{{- range .files }}
+- resourceName: "projects/{{ $project }}/secrets/{{ required "secretManagerName is required" .secretManagerName }}/versions/latest"
+  path: {{ .fileName | quote }}
+{{- end }}
 {{- end }}

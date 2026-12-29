@@ -19,6 +19,14 @@ gateway:
   name: ""
   namespace: ""
 
+# Settings for the load balancer that all clusters share in Google Cloud.
+multiCluster:
+  enabled: false
+  # The public routes are read from the primary cluster only.
+  isPrimary: false
+  # The Cloud Armor policy that checks every request.
+  securityPolicy: ""
+
 # Who may send requests to the applications, as NetworkPolicy "from" entries.
 loadBalancerSources: []
 # Where the database is, as NetworkPolicy "to" entries.

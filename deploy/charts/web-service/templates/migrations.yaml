@@ -40,5 +40,5 @@ spec:
               mountPath: /run/secrets/app
               readOnly: true
       volumes:
-        {{- include "web-service.secretVolume" .Values.migrations.secretFiles | nindent 8 }}
+        {{- include "web-service.secretVolume" (dict "files" .Values.migrations.secretFiles "name" (printf "%s-migrations" (include "web-service.name" .)) "project" .Values.secretManager.project) | nindent 8 }}
 {{- end }}

@@ -22,7 +22,7 @@ spec:
       automountServiceAccountToken: false
       securityContext: {{- include "web-service.podSecurity" . | nindent 8 }}
       # Longer than the pause below plus the 20 seconds that the server allows itself.
-      terminationGracePeriodSeconds: 45
+      terminationGracePeriodSeconds: {{ add .Values.stopDelaySeconds 35 }}
       containers:
         - name: {{ .Values.applicationName }}
           image: {{ include "web-service.image" . }}
@@ -59,7 +59,7 @@ spec:
           lifecycle:
             preStop:
               # Keep serving while the load balancer notices that this pod is leaving.
-              sleep: {seconds: 10}
+              sleep: {seconds: {{ .Values.stopDelaySeconds }}}
           volumeMounts:
             - name: temporary
               mountPath: /tmp
@@ -72,5 +72,5 @@ spec:
         - name: temporary
           emptyDir: {}
         {{- if .Values.secretFiles }}
-        {{- include "web-service.secretVolume" .Values.secretFiles | nindent 8 }}
+        {{- include "web-service.secretVolume" (dict "files" .Values.secretFiles "name" (include "web-service.name" .) "project" .Values.secretManager.project) | nindent 8 }}
         {{- end }}
