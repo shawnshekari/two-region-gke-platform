@@ -1,0 +1,83 @@
+# Copies the logs that we analyse to BigQuery, and keeps all of them in one central bucket.
+# Cloud Logging creates the BigQuery tables and columns itself, one table for each log name.
+
+locals {
+  # Each export has its own filter, so that one of them can change without touching the others.
+  log_exports = {
+    applications = <<-EOT
+      resource.type="k8s_container" AND resource.labels.namespace_name="apps"
+    EOT
+    # Control plane, nodes and Kubernetes events, such as autoscaling. Audit logs and denied
+    # connections have their own exports, so they are left out here to avoid copying them twice.
+    clusters = <<-EOT
+      resource.type=("k8s_cluster" OR "k8s_node" OR "k8s_pod" OR "k8s_control_plane_component")
+      AND NOT log_id("policy-action") AND NOT logName:"cloudaudit.googleapis.com"
+    EOT
+    # Cloud Armor writes its decisions into the load balancer's log.
+    load-balancer      = <<-EOT
+      resource.type="http_load_balancer"
+    EOT
+    database           = <<-EOT
+      resource.type="cloudsql_database" AND NOT logName:"cloudaudit.googleapis.com"
+    EOT
+    denied-connections = <<-EOT
+      log_id("policy-action") AND jsonPayload.disposition="deny"
+    EOT
+    # Changes by administrators, changes by Google, and requests that a policy refused.
+    administrator-changes = <<-EOT
+      log_id("cloudaudit.googleapis.com/activity")
+      OR log_id("cloudaudit.googleapis.com/system_event")
+      OR log_id("cloudaudit.googleapis.com/policy")
+    EOT
+  }
+}
+
+resource "google_bigquery_dataset" "logs" {
+  #checkov:skip=CKV_GCP_81:Google encrypts the logs with its own keys. They hold no customer data.
+  dataset_id  = "platform_logs"
+  description = "Logs exported by Cloud Logging"
+  location    = upper(var.multi_region)
+  # Each daily partition is deleted when it reaches this age.
+  default_partition_expiration_ms = var.log_retention_days * 24 * 60 * 60 * 1000
+  delete_contents_on_destroy      = var.delete_logs_on_destroy
+  depends_on                      = [google_project_service.required]
+}
+
+resource "google_logging_project_sink" "bigquery" {
+  for_each = local.log_exports
+
+  name                   = "bigquery-${each.key}"
+  destination            = "bigquery.googleapis.com/${google_bigquery_dataset.logs.id}"
+  filter                 = trimspace(each.value)
+  unique_writer_identity = true
+
+  bigquery_options {
+    # One table per log, divided by day, is cheaper to query than one table per day.
+    use_partitioned_tables = true
+  }
+}
+
+# Each export writes with its own Google-managed account, which can add rows to this dataset only.
+resource "google_bigquery_dataset_iam_member" "log_writer" {
+  for_each = local.log_exports
+
+  dataset_id = google_bigquery_dataset.logs.dataset_id
+  role       = "roles/bigquery.dataEditor"
+  member     = google_logging_project_sink.bigquery[each.key].writer_identity
+}
+
+resource "google_logging_project_bucket_config" "central" {
+  project        = var.project_id
+  location       = "global"
+  bucket_id      = "central"
+  description    = "Everything that is exported to BigQuery, in a searchable form"
+  retention_days = var.log_retention_days
+  depends_on     = [google_project_service.required]
+}
+
+resource "google_logging_project_sink" "central" {
+  name                   = "central-bucket"
+  destination            = "logging.googleapis.com/${google_logging_project_bucket_config.central.id}"
+  filter                 = join(" OR ", [for filter in values(local.log_exports) : "(${trimspace(filter)})"])
+  unique_writer_identity = true
+}

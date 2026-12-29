@@ -1,0 +1,16 @@
+# Copy this file to terraform.tfvars and fill it in. Git ignores the copy, because it names
+# real accounts. The other settings, with their defaults, are in variables.tf.
+project_id      = "my-project-id"
+billing_account = "000000-AAAAAA-000000"
+alert_email     = "alerts@example.com"
+
+# Who holds each role. Groups are better than people, because they are easier to keep current.
+role_members = {
+  dev   = ["group:developers@example.com"]
+  ops   = ["group:operations@example.com"]
+  sre   = ["group:sre@example.com"]
+  ci-cd = []
+}
+
+# Who may act as the test account of each role.
+role_testers = ["user:tester@example.com"]
