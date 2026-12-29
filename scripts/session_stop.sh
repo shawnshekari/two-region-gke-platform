@@ -33,7 +33,9 @@ remove_from_kubernetes() {
 }
 
 # How Google names what it creates for a gateway or a service that several clusters share.
-readonly CREATED_BY_GATEWAY='name~^(gkemcg1|gkemcs)-'
+# The inner quotation marks are needed, because gcloud crashes on brackets without them.
+readonly PUBLIC_ENTRANCE='name~"^gkemcg1-"'
+readonly CREATED_BY_GATEWAY='name~"^(gkemcg1|gkemcs)-"'
 
 # The public entrance closes while the applications still run. Otherwise the last requests would
 # fail and count against the error budget, although nothing was wrong. Closing it is not essential,
@@ -41,7 +43,7 @@ readonly CREATED_BY_GATEWAY='name~^(gkemcg1|gkemcs)-'
 wait_until_entrance_is_closed() {
   local attempt remaining
   for attempt in $(seq 1 30); do
-    remaining="$(cloud_list compute forwarding-rules list --filter="${CREATED_BY_GATEWAY}" --format='value(name)' |
+    remaining="$(cloud_list compute forwarding-rules list --filter="${PUBLIC_ENTRANCE}" --format='value(name)' |
       wc --lines)" || remaining="unknown"
     [[ "${remaining}" != "0" ]] || return 0
     sleep 10
@@ -66,7 +68,11 @@ wait_until_load_balancer_is_gone() {
 # Deletes one kind of thing that Google's controllers created and did not clean up. The names must
 # match, so that nothing else in the project can be touched.
 delete_strays() {
-  local kind="$1" filter="$2" name place
+  local kind="$1" filter="$2" name place found
+  if ! found="$(cloud_list compute "${kind}" list --filter="${filter}" --format='value(name,zone.basename())')"; then
+    log_warning "Google did not answer which ${kind} are left. The leftover check at the end looks again."
+    return 0
+  fi
   # The last part of each line is the zone, or "global" for things that belong to no zone.
   while read -r name place; do
     [[ -n "${name}" ]] || continue
@@ -76,7 +82,7 @@ delete_strays() {
     [[ "${kind}" != "firewall-rules" ]] || where=()
     gcloud compute "${kind}" delete "${name}" ${where[@]+"${where[@]}"} --project "${PROJECT_ID}" --quiet 2>/dev/null ||
       log_warning "${kind} ${name} could not be deleted yet."
-  done < <(cloud_list compute "${kind}" list --filter="${filter}" --format='value(name,zone.basename())')
+  done <<<"${found}"
 }
 
 delete_stray_load_balancer() {
@@ -85,7 +91,7 @@ delete_stray_load_balancer() {
   for kind in forwarding-rules target-https-proxies url-maps backend-services health-checks; do
     delete_strays "${kind}" "${CREATED_BY_GATEWAY}"
   done
-  delete_strays network-endpoint-groups 'network~/platform$'
+  delete_strays network-endpoint-groups 'network~"/platform$"'
 }
 
 # Switches off the two features that connect the clusters. Google refuses this while a gateway still
@@ -114,7 +120,7 @@ destroy_platform() {
     log_warning "Something could not be deleted. See ${SESSION_FOLDER}/destroy-${attempt}.log"
     delete_stray_load_balancer
     switch_off_fleet_features
-    delete_strays firewall-rules 'network~/platform$ AND name~^(gke|k8s|mcs)'
+    delete_strays firewall-rules 'network~"/platform$" AND name~"^(gke|k8s|mcs)"'
     sleep 30
   done
   fail "The platform still exists and costs money. Delete it by hand in the Google Cloud console."

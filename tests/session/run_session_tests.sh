@@ -18,6 +18,11 @@ cat >"${WORK}/bin/stand-in" <<'STANDIN'
 #!/usr/bin/env bash
 name="$(basename "$0")"
 echo "${name} $*" >>"${CALLS}"
+# The real gcloud crashes on a search pattern with brackets that is not in quotation marks.
+if [[ "${name}" == "gcloud" && "$*" =~ ~[^\"\ ]*\( ]]; then
+  echo "unreadable filter: $*" >>"${CALLS}"
+  exit 1
+fi
 case "${name} $*" in
   "loginctl show-user"*) echo yes ;;
   "terraform -chdir="*"/foundation output -raw image_repository") echo us-docker.pkg.dev/test-project/applications ;;
@@ -136,6 +141,7 @@ check "the public entrance closes before the applications stop" \
 check "the load balancer goes before the clusters" in_order 'helm .* uninstall traffic' ' destroy '
 check "the timer is removed" test ! -e "${TIMER}"
 check "the settings are removed" test ! -e "${COPY}/session/settings.sh"
+check "gcloud can read every search" not_called '^unreadable filter'
 
 scenario "The creation fails halfway"
 touch "${SITUATION}/apply-fails"
@@ -147,6 +153,7 @@ echo 1 >"${SITUATION}/destroy-failures"
 touch "${SITUATION}/stray-firewall-rule"
 expect success session_stop.sh
 check "the leftover is deleted" called 'firewall-rules delete gke-stray'
+check "gcloud can read every search for leftovers" not_called '^unreadable filter'
 check "the teardown is tried again" test "$(grep --count ' destroy ' "${CALLS}")" -eq 2
 
 scenario "Google's controller has stopped, so the gateway feature stays in use"
