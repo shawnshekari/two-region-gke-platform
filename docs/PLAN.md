@@ -10,8 +10,8 @@ with a date.
 **Status: approved by Shawn on 2026-12-28. Phases 1 to 4 were built the same day and are
 committed. The foundation exists in Google Cloud. Session A of phase 5 is done: the platform was
 created, used and completely deleted (`docs/first-cloud-session.md`). Shawn decided that no more sessions
-are needed (decision 27). The dashboard and the documents of phase 6 are written. Shawn has not
-agreed with the leadership numbers yet (O-4).**
+are needed (decision 27). The dashboard and the documents of phase 6 are written. Phase 7,
+the submission, is next.**
 
 ## What we are submitting
 
@@ -132,11 +132,12 @@ everything that costs money, and submit the repository.
     documents say clearly that they were not tested. The list is in `docs/architecture.md`. This
     replaces every later mention of sessions B, C and D. (Decided by Shawn on 2026-12-28.)
 
+28. **The leadership numbers are agreed.** Shawn has agreed with the recovery times (as estimates), the
+    production cost, the ownership, the risks and the rollout in the README. (2026-12-28, was O-4.)
+
 ## OPEN
 
-- **O-4: The leadership numbers.** The service targets are decided. The recovery targets are
-  drafted below. Phase 6 proposes team ownership and the rollout plan. Shawn has to agree with each
-  one, because Shawn is the person who will be asked about them.
+Nothing is open.
 
 ## The applications
 
