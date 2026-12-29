@@ -31,8 +31,10 @@ case "${name} $*" in
   *" apply "*) [[ ! -f "${SITUATION}/apply-fails" ]] ;;
   *" destroy "*)
     # Fails as often as the number in the file says.
+    [[ ! -f "${SITUATION}/feature-in-use" ]] || exit 1
     left="$(cat "${SITUATION}/destroy-failures" 2>/dev/null || echo 0)"
     ((left == 0)) || { echo $((left - 1)) >"${SITUATION}/destroy-failures"; exit 1; } ;;
+  "gcloud container fleet ingress disable --force"*) rm --force "${SITUATION}/feature-in-use" ;;
   "gcloud config config-helper"*) echo token ;;
   "gcloud container clusters get-credentials"*) touch "${KUBECONFIG}" ;;
   "gcloud secrets versions access"*) echo secret ;;
@@ -145,6 +147,14 @@ echo 1 >"${SITUATION}/destroy-failures"
 touch "${SITUATION}/stray-firewall-rule"
 expect success session_stop.sh
 check "the leftover is deleted" called 'firewall-rules delete gke-stray'
+check "the teardown is tried again" test "$(grep --count ' destroy ' "${CALLS}")" -eq 2
+
+scenario "Google's controller has stopped, so the gateway feature stays in use"
+APPROVED_PROJECT=test-project expect success session_start.sh 1.0.0
+touch "${SITUATION}/feature-in-use"
+expect success session_stop.sh
+check "the feature is switched off only after the load balancer is deleted" \
+  in_order 'compute backend-services list' 'fleet ingress disable --force'
 check "the teardown is tried again" test "$(grep --count ' destroy ' "${CALLS}")" -eq 2
 
 scenario "The clusters do not answer"

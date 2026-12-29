@@ -88,6 +88,18 @@ delete_stray_load_balancer() {
   delete_strays network-endpoint-groups 'network~/platform$'
 }
 
+# Switches off the two features that connect the clusters. Google refuses this while a gateway still
+# uses them, and a gateway stays for ever if Google's controller has stopped answering. Forcing it is
+# safe here, because the load balancer was deleted just before and the clusters are deleted next.
+switch_off_fleet_features() {
+  local feature
+  for feature in ingress multi-cluster-services; do
+    log_info "Switching off the fleet feature ${feature}."
+    gcloud container fleet "${feature}" disable --force --project "${PROJECT_ID}" --quiet >/dev/null ||
+      log_warning "${feature} could not be switched off. It may be off already."
+  done
+}
+
 # Deletes what Terraform created. Google's controllers can leave firewall rules and endpoint groups
 # in the network, which then cannot be deleted. They are removed between the attempts.
 destroy_platform() {
@@ -101,6 +113,7 @@ destroy_platform() {
     fi
     log_warning "Something could not be deleted. See ${SESSION_FOLDER}/destroy-${attempt}.log"
     delete_stray_load_balancer
+    switch_off_fleet_features
     delete_strays firewall-rules 'network~/platform$ AND name~^(gke|k8s|mcs)'
     sleep 30
   done
