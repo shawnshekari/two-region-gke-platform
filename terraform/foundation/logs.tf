@@ -57,13 +57,12 @@ resource "google_logging_project_sink" "bigquery" {
   }
 }
 
-# Each export writes with its own Google-managed account, which can add rows to this dataset only.
+# Google uses one account for all exports of a project, so one permission covers them all. Granting
+# it once for each export would break the others as soon as one export was removed.
 resource "google_bigquery_dataset_iam_member" "log_writer" {
-  for_each = local.log_exports
-
   dataset_id = google_bigquery_dataset.logs.dataset_id
   role       = "roles/bigquery.dataEditor"
-  member     = google_logging_project_sink.bigquery[each.key].writer_identity
+  member     = google_logging_project_sink.bigquery["applications"].writer_identity
 }
 
 resource "google_logging_project_bucket_config" "central" {

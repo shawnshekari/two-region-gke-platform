@@ -7,9 +7,9 @@ How to read this file: **DECIDED** items are settled. **OPEN** items need Shawn'
 call before any code depends on them. When an OPEN item is decided, move it into DECIDED
 with a date.
 
-**Status: approved by Shawn on 2026-12-28. Phases 1 and 2 passed their checks the
-same day and are waiting for review. The code of phase 3 is
-written and checked, but nothing has been created in Google Cloud yet.**
+**Status: approved by Shawn on 2026-12-28. Phases 1, 2 and 3 were built the same
+day and are waiting for review. The foundation exists in Google Cloud. Phase 4 has not
+started.**
 
 ## What we are submitting
 
@@ -125,8 +125,8 @@ everything that costs money, and submit the repository.
 
 ## OPEN
 
-- **O-4: The leadership numbers.** The recovery targets and service targets are drafted
-  below. Phase 6 proposes team ownership and the rollout plan. Shawn has to agree with each
+- **O-4: The leadership numbers.** The service targets are decided. The recovery targets are
+  drafted below. Phase 6 proposes team ownership and the rollout plan. Shawn has to agree with each
   one, because Shawn is the person who will be asked about them.
 
 ## The applications
@@ -250,14 +250,25 @@ and the secondary is always upgraded and checked before the primary.
 
 ## Service targets
 
-These are proposals until Shawn agrees with them (O-4).
+Shawn set these on 2026-12-28. The first proposal was 99.9% and 300 ms.
 
 | Target, over 30 days | Value |
 |---|---|
-| Requests that do not fail with a server error | 99.9% |
-| Requests answered within 300 ms | 99% |
+| Requests that do not fail with a server error | 99.95% |
+| Requests that our services answer within 100 ms | 99% |
 
-- 99.9% allows about 43 minutes of full outage every 30 days. That is the error budget.
+- 99.95% allows about 22 minutes of full outage every 30 days. That is the error budget.
+- The 100 ms are measured from the load balancer to the services and back. Time on the internet
+  is left out, because it depends on where the caller is.
+- **A risk to test in session B:** `events-api` in the second region has to reach the database in
+  the first one, and one stored event needs several round trips. It may miss 100 ms there. We
+  report what we measure, and change either the design or the target if it does. Locally, one
+  event in 43 took 510 ms, because a connection to `quotes-api` timed out. 6,000 test connections
+  afterwards showed no delay, so the cause is not known. Session B must watch for it.
+- [Google promises](https://cloud.google.com/sql/sla) 99.95% for the Enterprise edition of
+  Cloud SQL with a standby. That is the same as our target, so the database alone could use up
+  the whole budget of `events-api`. The Enterprise Plus edition promises 99.99% and would be the
+  production choice. `quotes-api` has no database, so it does not have this problem.
 - Terraform creates the targets in Cloud Monitoring from the load balancer's metrics, with
   two alerts: one for a fast burn that needs action now, and one for a slow burn that can
   wait for working hours. They belong to the `foundation` stack, so their history survives
@@ -265,8 +276,9 @@ These are proposals until Shawn agrees with them (O-4).
 - The dashboard shows the error budget remaining.
 - **The policy:** when the budget is used up, the team pauses feature releases and works on
   reliability until the service is back within its target.
-- One regional database promotion takes about 30 minutes, so it would use about 70% of the
-  monthly budget for `events-api`. The leadership summary should say this openly.
+- One regional database promotion takes about 30 minutes, which is more than the whole monthly
+  budget of `events-api`. Losing the primary region would therefore break the target for that
+  month. The leadership summary should say this openly.
 
 ## Failure drill
 

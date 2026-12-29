@@ -115,11 +115,11 @@ variable "role_testers" {
 variable "availability_target" {
   description = "Share of requests that must not fail with a server error, over 30 days."
   type        = number
-  default     = 0.999
+  default     = 0.9995
 
   validation {
     condition     = var.availability_target > 0.9 && var.availability_target < 1
-    error_message = "availability_target must be above 0.9 and below 1, such as 0.999."
+    error_message = "availability_target must be above 0.9 and below 1, such as 0.9995."
   }
 }
 
@@ -135,9 +135,9 @@ variable "latency_target" {
 }
 
 variable "latency_limit_ms" {
-  description = "The longest time, in milliseconds, that counts as a fast answer."
+  description = "The longest time, in milliseconds, that our services may take for a fast answer."
   type        = number
-  default     = 300
+  default     = 100
 
   validation {
     condition     = var.latency_limit_ms >= 1 && var.latency_limit_ms <= 60000

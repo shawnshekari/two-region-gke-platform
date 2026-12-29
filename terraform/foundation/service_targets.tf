@@ -38,6 +38,8 @@ resource "google_monitoring_slo" "availability" {
   }
 }
 
+# This measures from the load balancer to our services and back. The time that an answer spends on
+# the internet is left out, because it depends on where the caller is and we cannot change it.
 resource "google_monitoring_slo" "latency" {
   service             = google_monitoring_custom_service.public_api.service_id
   slo_id              = "latency"
@@ -49,7 +51,7 @@ resource "google_monitoring_slo" "latency" {
     distribution_cut {
       distribution_filter = join(" AND ", [
         "resource.type=\"https_lb_rule\"",
-        "metric.type=\"loadbalancing.googleapis.com/https/total_latencies\"",
+        "metric.type=\"loadbalancing.googleapis.com/https/backend_latencies\"",
       ])
       range {
         min = 0

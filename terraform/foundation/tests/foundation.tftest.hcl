@@ -45,12 +45,12 @@ run "roles_get_only_what_they_need" {
   }
 }
 
-run "every_log_export_can_write" {
+run "log_exports_can_write" {
   command = plan
 
   assert {
-    condition     = keys(google_bigquery_dataset_iam_member.log_writer) == keys(google_logging_project_sink.bigquery)
-    error_message = "Each export needs permission to write, or its logs are lost."
+    condition     = google_bigquery_dataset_iam_member.log_writer.role == "roles/bigquery.dataEditor"
+    error_message = "The exports need permission to write, or their logs are lost."
   }
   assert {
     condition     = alltrue([for sink in google_logging_project_sink.bigquery : sink.bigquery_options[0].use_partitioned_tables])

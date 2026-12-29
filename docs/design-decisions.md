@@ -96,6 +96,7 @@ except that the database options are turned on for the recovery tests.
 |---|---|---|
 | GKE clusters | Zonal | Regional |
 | Cloud SQL | One instance with backups, or the production option for the recovery tests | Regional high availability with a cross-region replica |
+| Cloud SQL edition | Enterprise (Google promises 99.95%) | Enterprise Plus (99.99%), to leave room in the error budget |
 
 ## Decisions made during the build
 
