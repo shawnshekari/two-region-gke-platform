@@ -94,3 +94,27 @@ starts again, and the platform costs money until then.
 Terraform keeps its record of what it created (the state) in a file on this computer. That is
 enough for one person. A team would keep it in a Cloud Storage bucket with versioning, so that
 everyone shares one record and two people cannot change things at the same time.
+
+## The Grafana dashboard
+
+Grafana Cloud reads the stored logs and metrics, so this also works after a session has ended.
+
+1. Create a key for the read-only account that the foundation contains. Git ignores this file.
+
+   ```
+   gcloud iam service-accounts keys create session/grafana-key.json \
+     --iam-account grafana-reader@PROJECT_ID.iam.gserviceaccount.com
+   ```
+
+2. In Grafana Cloud, install the plugin **Google BigQuery**. **Google Cloud Monitoring** is already there.
+3. Under **Connections > Data sources**, add both. Choose **Google JWT File** as the authentication and
+   upload the key. **Save & test** must succeed for each.
+4. Under **Dashboards > New > Import**, upload `dashboards/two-region-gke.json`. Choose the two data sources
+   and enter the project ID.
+5. The dashboard opens at the time of our own session. Choose another time range for yours.
+6. Delete the key when you no longer need it. `KEY_ID` is the value of `private_key_id` in the file.
+
+   ```
+   gcloud iam service-accounts keys delete KEY_ID \
+     --iam-account grafana-reader@PROJECT_ID.iam.gserviceaccount.com
+   ```

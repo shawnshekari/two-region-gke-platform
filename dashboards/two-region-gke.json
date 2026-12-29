@@ -1,0 +1,562 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_BIGQUERY",
+      "label": "BigQuery",
+      "type": "datasource",
+      "pluginId": "grafana-bigquery-datasource",
+      "pluginName": "Google BigQuery"
+    },
+    {
+      "name": "DS_MONITORING",
+      "label": "Google Cloud Monitoring",
+      "type": "datasource",
+      "pluginId": "stackdriver",
+      "pluginName": "Google Cloud Monitoring"
+    },
+    {
+      "name": "VAR_PROJECT",
+      "label": "Google Cloud project ID",
+      "type": "constant",
+      "value": "schwab-take-home"
+    }
+  ],
+  "title": "Two-region GKE platform",
+  "uid": "two-region-gke",
+  "description": "Errors, response times, restarts and resources of both applications in both clusters.",
+  "tags": [
+    "gke",
+    "bigquery"
+  ],
+  "timezone": "America/Los_Angeles",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "",
+  "graphTooltip": 1,
+  "time": {
+    "from": "2026-12-29T02:55:00.000Z",
+    "to": "2026-12-29T03:41:00.000Z"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "constant",
+        "query": "${VAR_PROJECT}",
+        "hide": 2
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Two web applications on two GKE clusters.** Errors and response times come from the logs in BigQuery. Restarts, processor load and memory come from Cloud Monitoring. All traffic was **generated** during the test session on 2026-12-28."
+      },
+      "transparent": true
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Error rate (BigQuery)",
+      "description": "Share of public requests that ended with a server error, per minute. The first peak is a pod that crashed. The later one was caused by our own release script, which tested a new version before Google had connected it.",
+      "datasource": {
+        "type": "grafana-bigquery-datasource",
+        "uid": "${DS_BIGQUERY}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${DS_BIGQUERY}"
+          },
+          "project": "${project}",
+          "dataset": "platform_logs",
+          "location": "US",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 0,
+          "rawSql": "-- Grafana panel \"Error rate\": the share of public requests that ended with a server error.\n-- It reads the load balancer's log, because a request that never reaches a pod is in no other log.\nWITH requests AS (\n  -- BigQuery can receive the same line twice. This keeps one copy of each.\n  SELECT * FROM `platform_logs.requests`\n  WHERE $__timeFilter(timestamp)\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY timestamp, insertId) = 1\n)\nSELECT\n  TIMESTAMP_TRUNC(timestamp, MINUTE) AS time,\n  100 * COUNTIF(httpRequest.status >= 500 AND resource.labels.backend_service_name LIKE '%-events-api-%') / COUNT(*) AS events_api,\n  100 * COUNTIF(httpRequest.status >= 500 AND resource.labels.backend_service_name LIKE '%-quotes-api-%') / COUNT(*) AS quotes_api,\n  -- Google answers with an error by itself while a new version is not connected yet.\n  100 * COUNTIF(httpRequest.status >= 500 AND resource.labels.backend_service_name LIKE '%-gw-serve500-%') / COUNT(*) AS not_connected_yet\nFROM requests\nGROUP BY time\nORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "events_api"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "events-api"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "quotes_api"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "quotes-api"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not_connected_yet"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "new version not connected yet"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Response time inside our services (BigQuery)",
+      "description": "Time for the typical request (p50) and the slow ones (p95 and p99). The dashed line is the target of 100 ms.",
+      "datasource": {
+        "type": "grafana-bigquery-datasource",
+        "uid": "${DS_BIGQUERY}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 2,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-bigquery-datasource",
+            "uid": "${DS_BIGQUERY}"
+          },
+          "project": "${project}",
+          "dataset": "platform_logs",
+          "location": "US",
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": 0,
+          "rawSql": "-- Grafana panel \"Response time\": how long our services needed, for the typical (p50) and the slow\n-- requests (p95 and p99). The way through the load balancer comes on top.\nWITH logs AS (\n  -- BigQuery can receive the same line twice. This keeps one copy of each.\n  SELECT * FROM `platform_logs.stdout`\n  WHERE $__timeFilter(timestamp)\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY timestamp, insertId) = 1\n)\nSELECT\n  TIMESTAMP_TRUNC(timestamp, MINUTE) AS time,\n  APPROX_QUANTILES(jsonPayload.duration_ms, 100)[OFFSET(50)] AS p50,\n  APPROX_QUANTILES(jsonPayload.duration_ms, 100)[OFFSET(95)] AS p95,\n  APPROX_QUANTILES(jsonPayload.duration_ms, 100)[OFFSET(99)] AS p99\nFROM logs\nWHERE jsonPayload.kind = 'request'\n  -- Only the autoscaling test uses this address, and it is slow on purpose.\n  AND jsonPayload.route != '/load'\n  AND NOT IFNULL(jsonPayload.test_transaction, FALSE)\nGROUP BY time\nORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "p50"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "p95"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p99"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "p99"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Pod restarts by namespace (Cloud Monitoring)",
+      "description": "Restarts in the last five minutes. One restart therefore stays visible for five minutes.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_MONITORING}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_MONITORING}"
+          },
+          "queryType": "promQL",
+          "promQLQuery": {
+            "projectName": "${project}",
+            "expr": "sum by (namespace_name) (increase(kubernetes_io:container_restart_count{monitored_resource=\"k8s_container\"}[5m]))",
+            "step": "60s"
+          },
+          "legendFormat": "{{namespace_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Processor use (Cloud Monitoring)",
+      "description": "Processor cores in use, by cluster and application.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_MONITORING}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_MONITORING}"
+          },
+          "queryType": "promQL",
+          "promQLQuery": {
+            "projectName": "${project}",
+            "expr": "sum by (cluster_name, container_name) (rate(kubernetes_io:container_cpu_core_usage_time{monitored_resource=\"k8s_container\",namespace_name=\"apps\"}[5m]))",
+            "step": "60s"
+          },
+          "legendFormat": "{{cluster_name}} {{container_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Memory use (Cloud Monitoring)",
+      "description": "Memory in use, by cluster and application. It changes with the number of pods and not with the traffic.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_MONITORING}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_MONITORING}"
+          },
+          "queryType": "promQL",
+          "promQLQuery": {
+            "projectName": "${project}",
+            "expr": "sum by (cluster_name, container_name) (kubernetes_io:container_memory_used_bytes{monitored_resource=\"k8s_container\",namespace_name=\"apps\",memory_type=\"non-evictable\"})",
+            "step": "60s"
+          },
+          "legendFormat": "{{cluster_name}} {{container_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ],
+  "id": null
+}

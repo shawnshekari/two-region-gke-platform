@@ -58,7 +58,10 @@ save the results: `scripts/run_queries.sh PROJECT_ID`.
 versions 1.0.0 and 1.1.0, the 85 errors, and all unknown tickers except `ZZZZ`. Those came from the
 local test cluster and were sent through the real export before any GKE cluster existed.
 
-The dashboard and the queries for the other exports are not written yet.
+The two BigQuery panels of the [Grafana dashboard](../dashboards/two-region-gke.json) have their own queries
+in `queries/dashboard/`. The error rate reads the load balancer's log, in the table `requests`, because a
+request that never reaches a pod is in no other log. `$__timeFilter` stands for the time range that is
+chosen in Grafana.
 
 ## Two things to know about exported logs
 
