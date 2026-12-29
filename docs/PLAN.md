@@ -489,9 +489,16 @@ ten minutes, and compare the row count with the source before capturing any evid
 - run `scripts/demo_traffic.py` for about 40 minutes. Every caption says that this traffic was
   generated.
 - the two service targets with their error budgets. Take this one first, while all is well.
-- then release a version with a very small fault rate and roll it back, so that the budget visibly
-  drops. 99.95% allows only 50 errors in 100,000 requests, so skip this if more than a third of the
-  budget is already used.
+- then a real incident, because Shawn decided that a missed target with a full analysis is worth more
+  than a perfect chart. Release a version that fails 20% of quote requests, wait for the fast burn
+  alert to arrive by email, and only then roll back. 99.95% allows about 50 errors in 100,000
+  requests, so a few minutes use up the whole budget.
+- the analysis, in `docs/failure-drill.md`: the timeline (release, first error, alert, rollback,
+  recovery), the budget used, which version and cluster failed according to BigQuery, one failing
+  trace, the grouped error, and what we would change. Compare every number with the traffic
+  program's own count.
+- the target then stays missed for up to 30 days, so the pictures from sessions B and C will show it.
+  Their captions have to say why.
 - the load balancer, both clusters, the database, Cloud Armor, and one trace through both services
 - no picture may show an email address, a billing account or a home address
 
@@ -505,7 +512,7 @@ ten minutes, and compare the row count with the source before capturing any evid
   **primary** cluster are taken down, showing how long the secondary cluster took to take
   over and that it carried the whole load without raising the error rate
 - a blue/green release under steady traffic, showing each step and no failed requests
-- a bad release: the alert firing, the rollback, and how long each took
+- a bad release: already covered by the incident in session A
 - the same events returned by both clusters
 - autoscaling adding and removing pods
 - Cloud Armor blocking a harmless test request that matches a WAF rule
