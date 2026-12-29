@@ -158,3 +158,13 @@ def test_no_key_is_valid_when_test_transactions_are_off() -> None:
     app = FastAPI()
     install_request_handling(app, SETTINGS.model_copy(update={"test_key_sha256": ""}))
     assert TestClient(app).get("/", headers={"X-Test-Key": TEST_KEY}).status_code == 403
+
+
+def test_rejections_say_why(client: TestClient, read_logs) -> None:
+    client.post("/echo", content=b"x" * (64 * 1024 + 1))
+    client.get("/items/1", headers={"X-Request-Id": "bad id!"})
+    entries = read_logs()
+    messages = [entry["message"] for entry in entries]
+    assert "Rejected a request body that was too large" in messages
+    assert any(message.startswith("Replaced a request ID") for message in messages)
+    assert "bad id!" not in json.dumps(entries)

@@ -3,6 +3,7 @@
 # It writes events through the public address, then reads them from each pod directly.
 source "$(dirname "${BASH_SOURCE[0]}")/apps_common.sh"
 
+require_no_arguments "$@"
 require_commands kubectl helm jq curl
 readonly EVENT_COUNT=40
 EVENT_TYPE="shared_check_$(date +%s)"

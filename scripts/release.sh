@@ -21,8 +21,6 @@ fi
 readonly HELM_ARGUMENTS=("$@")
 readonly TRAFFIC_STEPS=(10 50 100)
 readonly REQUESTS_PER_CHECK=60
-# How long the load balancer needs before a new weight is in use everywhere.
-readonly SETTLE_SECONDS="${SETTLE_SECONDS:-3}"
 
 require_valid_application "${APPLICATION}"
 require_valid_version "${VERSION}"

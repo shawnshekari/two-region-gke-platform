@@ -47,7 +47,9 @@ class Client:
             self._headers["X-API-Key"] = arguments.api_key_file.read_text().strip()
         self._test_key = arguments.test_key_file.read_text().strip()
 
-    def send(self, path: str, body: Any = None, as_customer: bool = False) -> Answer:
+    def send(
+        self, path: str, body: dict[str, Any] | None = None, as_customer: bool = False
+    ) -> Answer:
         headers = dict(self._headers)
         if not as_customer:
             headers["X-Test-Key"] = self._test_key

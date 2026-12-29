@@ -3,6 +3,8 @@
 # It stops at the first failure and returns a non-zero exit code.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
+require_no_arguments "$@"
+
 readonly TEST_PAGE_URL="http://localhost:${LOCAL_HTTP_PORT}/test-page"
 
 remove_test_page() {

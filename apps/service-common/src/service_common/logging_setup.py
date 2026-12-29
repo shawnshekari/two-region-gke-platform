@@ -10,11 +10,15 @@ import sys
 import traceback
 from contextvars import ContextVar
 from datetime import UTC, datetime
+from types import TracebackType
 from typing import Any
 
 from opentelemetry import trace
 
+from service_common.checks import require
 from service_common.settings import CommonSettings
+
+logger = logging.getLogger(__name__)
 
 # Set for each request, so that every log line written during it carries the same ID.
 request_id_context: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -64,10 +68,26 @@ class CloudLoggingFormatter(logging.Formatter):
         return json.dumps(entry, default=str)
 
 
+def _log_crash(
+    error_type: type[BaseException], error: BaseException, trace_back: TracebackType | None
+) -> None:
+    """Log an error that nothing else handled, just before the process stops."""
+    if issubclass(error_type, KeyboardInterrupt):
+        sys.__excepthook__(error_type, error, trace_back)
+        return
+    logger.critical(
+        "The process is stopping because of an unexpected error",
+        exc_info=(error_type, error, trace_back),
+    )
+
+
 def _install(formatter: logging.Formatter, level: str) -> None:
+    """Send every log line, and the reason for any crash, through one formatter."""
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(formatter)
     logging.basicConfig(level=level, handlers=[handler], force=True)
+    # Python would print a crash as plain text, which Error Reporting cannot group.
+    sys.excepthook = _log_crash
     # These libraries log every call at INFO, which would repeat our own request log.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
@@ -75,6 +95,7 @@ def _install(formatter: logging.Formatter, level: str) -> None:
 
 def configure_startup_logging(service_name: str) -> None:
     """Basic logging for the moment before the settings have been read."""
+    require(bool(service_name), "service_name must not be empty")
     _install(CloudLoggingFormatter({"service": service_name}, ""), "INFO")
 
 

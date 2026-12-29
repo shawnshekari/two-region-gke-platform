@@ -9,6 +9,8 @@ import math
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from service_common.checks import require
+
 LOWEST_BASE_PRICE = 20.0
 BASE_PRICE_RANGE = 500.0
 HOURLY_MOVEMENT = 0.02
@@ -26,6 +28,9 @@ def _fractions_from_symbol(symbol: str) -> tuple[float, float, float]:
 
 def price_at(symbol: str, moment: datetime) -> tuple[Decimal, datetime]:
     """Return the price and the exact second that it applies to."""
+    require(bool(symbol), "symbol must not be empty")
+    # A time without a zone would be read as local time and give a different price.
+    require(moment.tzinfo is not None, "moment must have a time zone")
     as_of = moment.astimezone(UTC).replace(microsecond=0)
     seconds = as_of.timestamp()
     base_fraction, hourly_phase, minute_phase = _fractions_from_symbol(symbol)

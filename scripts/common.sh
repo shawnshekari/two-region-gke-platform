@@ -49,6 +49,20 @@ require_podman_socket() {
     fail "The podman socket is missing. Run: systemctl --user enable --now podman.socket"
 }
 
+# Refuses a setting that is not a whole number within a range.
+require_whole_number() {
+  local name="$1" value="$2" lowest="$3" highest="$4"
+  # 10# stops a leading zero from being read as an octal number.
+  if [[ ! "${value}" =~ ^[0-9]{1,9}$ ]] || ((10#${value} < lowest || 10#${value} > highest)); then
+    fail "${name} must be a whole number from ${lowest} to ${highest}, not '${value}'."
+  fi
+}
+
+# Refuses arguments that a script does not use, because they are probably a mistake.
+require_no_arguments() {
+  [[ $# -eq 0 ]] || fail "$0 takes no arguments, but was given: $*"
+}
+
 cluster_exists() {
   k3d cluster list --output json |
     jq --exit-status --arg name "${CLUSTER_NAME}" 'any(.[]; .name == $name)' >/dev/null

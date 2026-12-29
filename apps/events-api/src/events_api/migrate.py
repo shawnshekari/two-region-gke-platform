@@ -39,6 +39,7 @@ def _prepare_application_account(
 
 
 def _apply_schema_files(connection: psycopg.Connection) -> None:
+    """Run each schema file that this database has not seen yet, in order of its name."""
     connection.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations ("
         "file_name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"

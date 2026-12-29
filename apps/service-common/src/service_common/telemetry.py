@@ -38,9 +38,7 @@ def configure_tracing(app: FastAPI, settings: CommonSettings) -> None:
         from opentelemetry.exporter.cloud_trace import CloudTraceSpanExporter
 
         provider.add_span_processor(
-            BatchSpanProcessor(
-                CloudTraceSpanExporter(project_id=settings.google_cloud_project or None)
-            )
+            BatchSpanProcessor(CloudTraceSpanExporter(project_id=settings.google_cloud_project))
         )
     trace.set_tracer_provider(provider)
     FastAPIInstrumentor.instrument_app(app, excluded_urls="health/live,health/ready")
@@ -60,7 +58,7 @@ def start_profiler(settings: CommonSettings) -> None:
         googlecloudprofiler.start(
             service=settings.service_name,
             service_version=settings.app_version,
-            project_id=settings.google_cloud_project or None,
+            project_id=settings.google_cloud_project,
         )
         logger.info("Cloud Profiler started")
     except Exception:

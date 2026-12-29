@@ -58,7 +58,7 @@ than they return today. Each one has a point at which it becomes worthwhile.
 
 | Practice | What it gives us | When we would add it |
 |---|---|---|
-| CI pipeline with tests, Terraform validation, security scans and keyless sign-in to Google Cloud | Every change is checked the same way, and no cloud keys are stored | First, as soon as more than one person commits code |
+| Automatic deployment from GitHub, with keyless sign-in to Google Cloud | Nobody deploys from their own computer, and no cloud keys are stored | First, as soon as a cluster stays up permanently |
 | Cost labels by team and service | Cost per service or per million requests, and not only one total bill | Before the first monthly cost review |
 | Replicas spread across zones, with strict time and retry limits on every call | Losing a zone or having one slow service does not spread | With the move to regional clusters |
 | Company-wide guardrails, such as blocking public IP addresses and exported keys | Unsafe settings are blocked rather than found later | When the project joins the company's Google Cloud organisation |
@@ -106,3 +106,8 @@ as `test=true` could be sent by anyone, who could then hide real activity from t
 The key proves who sent the request. The services store only a fingerprint of it, so a leak from
 a service does not reveal the key. The key is a shared secret, so in a larger organization we
 would replace it with short-lived identity tokens issued to the CI/CD system.
+
+**2026-12-28: GitHub checks every change, but does not deploy.** The checks run the same scripts
+that a developer runs: code style, tests, charts, image builds and known vulnerabilities. They
+have no access to Google Cloud. Automatic deployment needs a cluster that is always running, and
+ours exist only for a few hours at a time.

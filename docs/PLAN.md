@@ -8,7 +8,8 @@ call before any code depends on them. When an OPEN item is decided, move it into
 with a date.
 
 **Status: approved by Shawn on 2026-12-28. Phases 1 and 2 passed their checks the
-same day and are waiting for review. Phase 3 has not started.**
+same day and are waiting for review. The code of phase 3 is
+written and checked, but nothing has been created in Google Cloud yet.**
 
 ## What we are submitting
 
@@ -71,7 +72,9 @@ everything that costs money, and submit the repository.
       exit with a clear message when it is wrong. Shell scripts use
       `set -euo pipefail`. Terraform variables have validation blocks. There are no
       silent fallbacks.
-    - **Check every parameter and log what was rejected and why.**
+    - **Check every parameter and log what was rejected and why.** This applies inside the
+      code too, and not only where input arrives. A function refuses a wrong value itself,
+      unless the type of the parameter already makes a wrong value impossible.
     - **Production-standard logging** in every process, with at least Info, Warning and
       Error levels. The JSON field is named `severity`, because that is the name Cloud
       Logging recognises.
@@ -98,9 +101,11 @@ everything that costs money, and submit the repository.
     See "Releases" below.
 19. **Service targets, an error budget and a failure drill are part of the build.** See
     "Service targets" and "Failure drill" below.
-20. **Everything else on the maturity list is discussed, not built.** That covers the CI
-    pipeline, cost labels, company-wide guardrails and similar topics. They belong in
-    `docs/design-decisions.md`. Do not add them to the code.
+20. **Everything else on the maturity list is discussed, not built.** The one exception is
+    the automatic checks on GitHub, which Shawn added on 2026-12-28. They run the same
+    scripts as a developer does, and they cannot reach Google Cloud. Automatic deployment is
+    still only discussed, as are cost labels, company-wide guardrails and similar topics.
+    They belong in `docs/design-decisions.md`. Do not add them to the code.
 
 21. **Access control is built and proven, not only described.** See "Access control" below.
 22. **Every feature we build must be visible in the observability.** A feature is not
@@ -528,6 +533,7 @@ Save everything in `docs/evidence/` with the date and the command that produced 
 ├── deploy/
 │   ├── charts/              (web-service for both applications, and traffic)
 │   └── values/              (settings of each application)
+├── .github/workflows/       (automatic checks of every change)
 ├── tests/regression/        (checks a running version, and the saved answers)
 ├── local/                   (the local test cluster)
 ├── terraform/

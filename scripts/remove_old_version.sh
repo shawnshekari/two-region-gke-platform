@@ -13,7 +13,7 @@ OLD_SLOT="$(other_slot "$(traffic_setting "${APPLICATION}" live)")"
 [[ "$(traffic_setting "${APPLICATION}" candidateWeight)" == "0" ]] ||
   fail "The ${OLD_SLOT} slot still receives traffic, so it was not removed."
 change_traffic_everywhere "${APPLICATION}" "candidate="
-sleep "${SETTLE_SECONDS:-3}"
+sleep "${SETTLE_SECONDS}"
 for context in "${CONTEXTS[@]}"; do
   helm_in "${context}" uninstall "${APPLICATION}-${OLD_SLOT}" --ignore-not-found --wait >/dev/null
 done

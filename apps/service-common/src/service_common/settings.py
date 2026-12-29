@@ -7,12 +7,17 @@ startup with a clear message, so that a broken configuration never serves traffi
 import logging
 import sys
 from pathlib import Path
-from typing import Literal, TypeVar
+from typing import Literal, Self, TypeVar
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from service_common.checks import require
+
 logger = logging.getLogger(__name__)
+
+# These values are sent in response headers, so they may contain only harmless characters.
+HEADER_SAFE_PATTERN = "^[A-Za-z0-9._-]{1,100}$"
 
 
 class CommonSettings(BaseSettings):
@@ -20,9 +25,9 @@ class CommonSettings(BaseSettings):
 
     model_config = SettingsConfigDict(frozen=True)
 
-    service_name: str = Field(min_length=1)
-    app_version: str = Field(min_length=1)
-    cluster_name: str = Field(min_length=1)
+    service_name: str = Field(pattern=HEADER_SAFE_PATTERN)
+    app_version: str = Field(pattern=HEADER_SAFE_PATTERN)
+    cluster_name: str = Field(pattern=HEADER_SAFE_PATTERN)
     release_slot: Literal["blue", "green"]
     port: int = Field(default=8080, ge=1024, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
@@ -37,6 +42,15 @@ class CommonSettings(BaseSettings):
     trace_exporter: Literal["none", "google_cloud"] = "none"
     trace_sample_ratio: float = Field(default=1.0, ge=0.0, le=1.0)
     profiler_enabled: bool = False
+
+    @model_validator(mode="after")
+    def google_cloud_features_need_a_project(self) -> Self:
+        uses_google_cloud = self.trace_exporter == "google_cloud" or self.profiler_enabled
+        require(
+            bool(self.google_cloud_project) or not uses_google_cloud,
+            "GOOGLE_CLOUD_PROJECT is needed for the trace exporter and for the profiler",
+        )
+        return self
 
 
 SettingsType = TypeVar("SettingsType", bound=CommonSettings)
@@ -55,6 +69,7 @@ def load_settings(settings_class: type[SettingsType]) -> SettingsType:
 
 def read_secret_file(path: Path, minimum_length: int) -> str:
     """Read a secret from a mounted file. The error messages never contain the secret."""
+    require(minimum_length >= 1, f"minimum_length must be at least 1, not {minimum_length}")
     try:
         secret = path.read_text(encoding="utf-8").strip()
     except OSError as error:

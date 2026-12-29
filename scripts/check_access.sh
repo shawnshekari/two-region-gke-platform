@@ -4,6 +4,7 @@
 # Each refusal has a matching request that must work, so a broken system cannot pass.
 source "$(dirname "${BASH_SOURCE[0]}")/apps_common.sh"
 
+require_no_arguments "$@"
 require_commands kubectl helm jq curl
 readonly CONTEXT="${CONTEXTS[0]}"
 

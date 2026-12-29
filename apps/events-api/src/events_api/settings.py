@@ -6,9 +6,11 @@ from typing import Literal
 from psycopg.conninfo import make_conninfo
 from pydantic import Field, HttpUrl, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from service_common.checks import require
 from service_common.settings import CommonSettings, read_secret_file
 
 MINIMUM_SECRET_LENGTH = 16
+ACCOUNT_NAME_PATTERN = "^[a-z_]{1,63}$"
 
 
 class DatabaseAddress(BaseSettings):
@@ -24,6 +26,8 @@ class DatabaseAddress(BaseSettings):
 
     def connection_string(self, user: str, password: str) -> str:
         """Build the connection settings, with limits that notice a dead database quickly."""
+        require(bool(user), "the database user must not be empty")
+        require(bool(password), "the database password must not be empty")
         return make_conninfo(
             host=self.database_host,
             port=self.database_port,
@@ -43,7 +47,7 @@ class EventsSettings(CommonSettings, DatabaseAddress):
     """Settings used by the events-api service."""
 
     service_name: str = "events-api"
-    database_user: str = "events_app"
+    database_user: str = Field(default="events_app", pattern=ACCOUNT_NAME_PATTERN)
     database_password_file: Path
     # Every pod opens this many connections at most. Two release slots with four pods
     # in each of two clusters can reach 16 pods, so a small number matters.
@@ -68,9 +72,9 @@ class MigrationSettings(CommonSettings, DatabaseAddress):
     """Settings used by the schema job, which has its own, more powerful account."""
 
     service_name: str = "events-api-migrations"
-    migration_user: str = "events_migrations"
+    migration_user: str = Field(default="events_migrations", pattern=ACCOUNT_NAME_PATTERN)
     migration_password_file: Path
-    application_user: str = Field(default="events_app", pattern="^[a-z_]{1,63}$")
+    application_user: str = Field(default="events_app", pattern=ACCOUNT_NAME_PATTERN)
     application_password_file: Path
 
     @model_validator(mode="after")

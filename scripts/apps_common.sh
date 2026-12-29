@@ -10,7 +10,15 @@ readonly CHARTS="${REPOSITORY_ROOT}/deploy/charts"
 CLUSTER_CONTEXTS="${CLUSTER_CONTEXTS:-k3d-${CLUSTER_NAME}}"
 VALUES_FOLDER="${VALUES_FOLDER:-${REPOSITORY_ROOT}/local/values}"
 BASE_URL="${BASE_URL:-http://localhost:${LOCAL_HTTP_PORT}}"
+# How long the load balancer needs before a changed route is in use everywhere.
+SETTLE_SECONDS="${SETTLE_SECONDS:-3}"
 read -r -a CONTEXTS <<<"${CLUSTER_CONTEXTS}"
+
+[[ "${#CONTEXTS[@]}" -ge 1 ]] || fail "CLUSTER_CONTEXTS does not name any cluster."
+[[ -d "${VALUES_FOLDER}" ]] || fail "VALUES_FOLDER is not a folder: '${VALUES_FOLDER}'."
+[[ "${BASE_URL}" =~ ^https?://[^/]+$ ]] ||
+  fail "BASE_URL must look like https://example.com, not '${BASE_URL}'."
+require_whole_number SETTLE_SECONDS "${SETTLE_SECONDS}" 0 600
 
 require_valid_application() {
   local application
@@ -22,6 +30,10 @@ require_valid_application() {
 
 require_valid_version() {
   [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "The version must look like 1.2.3, not '$1'."
+}
+
+require_valid_slot() {
+  [[ "$1" == "blue" || "$1" == "green" ]] || fail "The slot must be blue or green, not '$1'."
 }
 
 # Runs kubectl or Helm in the applications' namespace of one cluster.
@@ -38,6 +50,7 @@ helm_in() {
 
 # Reads one traffic setting, such as: traffic_setting quotes-api live
 traffic_setting() {
+  require_valid_application "$1"
   helm_in "${CONTEXTS[0]}" get values traffic --all --output json |
     jq --raw-output --exit-status --arg app "$1" --arg name "$2" '.applications[$app][$name] | tostring'
 }
@@ -46,8 +59,12 @@ traffic_setting() {
 change_traffic() {
   local context="$1" application="$2" setting
   shift 2
+  require_valid_application "${application}"
+  [[ $# -ge 1 ]] || fail "change_traffic needs at least one setting."
   local arguments=()
   for setting in "$@"; do
+    [[ "${setting}" =~ ^(live|candidate|candidateWeight|internalSlot)=[a-z0-9]*$ ]] ||
+      fail "'${setting}' is not a traffic setting."
     arguments+=(--set "applications.${application}.${setting}")
   done
   helm_in "${context}" upgrade traffic "${CHARTS}/traffic" --reset-then-reuse-values \
@@ -61,13 +78,19 @@ change_traffic_everywhere() {
 }
 
 other_slot() {
+  require_valid_slot "$1"
   if [[ "$1" == "blue" ]]; then echo green; else echo blue; fi
 }
 
+# Prints 0 for a slot that is empty. A cluster that cannot be asked is an error, and not a 0.
 ready_pod_count() {
-  local context="$1" application="$2" slot="$3"
-  kube "${context}" get deployment "${application}-${slot}" --ignore-not-found \
-    --output jsonpath='{.status.readyReplicas}' | grep . || echo 0
+  local context="$1" application="$2" slot="$3" ready_pods
+  require_valid_application "${application}"
+  require_valid_slot "${slot}"
+  ready_pods="$(kube "${context}" get deployment "${application}-${slot}" --ignore-not-found \
+    --output jsonpath='{.status.readyReplicas}')" ||
+    fail "The number of ready pods of ${application}-${slot} could not be read."
+  echo "${ready_pods:-0}"
 }
 
 # Whether enough pods are ready and all of them run the settings that were installed last. The
@@ -86,6 +109,10 @@ slot_is_ready() {
 install_slot() {
   local context="$1" application="$2" slot="$3" version="$4" replicas="$5"
   shift 5
+  require_valid_application "${application}"
+  require_valid_slot "${slot}"
+  require_valid_version "${version}"
+  require_whole_number "The number of pods" "${replicas}" 1 100
   helm_in "${context}" upgrade "${application}-${slot}" "${CHARTS}/web-service" --install \
     --values "${REPOSITORY_ROOT}/deploy/values/${application}.yaml" \
     --values "${VALUES_FOLDER}/${application}.yaml" \
@@ -126,6 +153,7 @@ read_test_key() {
 # shellcheck disable=SC2034 # The scripts that load this file use both variables.
 prepare_probe() {
   local application="$1"
+  require_valid_application "${application}"
   PROBE_ARGUMENTS=(--silent --max-time 10 --output /dev/null --write-out
     '%{http_code} %header{x-release-slot} %header{x-app-version}\n')
   if [[ "${application}" == "events-api" ]]; then

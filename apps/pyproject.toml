@@ -25,8 +25,8 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "N", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "N", "SIM", "RUF", "ANN", "DTZ", "TRY002", "TRY400"]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests use plain asserts and made-up passwords.
-"**/tests/*" = ["S101", "S105", "S106"]
+# Tests use plain asserts and made-up passwords, and pytest supplies their parameters.
+"**/tests/*" = ["S101", "S105", "S106", "ANN"]

@@ -13,6 +13,7 @@ from events_api.application import create_application
 from events_api.migrate import migrate
 from events_api.quotes_client import QuotesClient
 from events_api.settings import EventsSettings
+from events_api.storage import EventStorage
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -217,3 +218,31 @@ def test_missing_or_short_secrets_are_refused(settings: EventsSettings, tmp_path
     for path in (short_secret, tmp_path / "missing"):
         with pytest.raises(ValidationError):
             EventsSettings(**settings.model_dump() | {"api_key_file": path})
+
+
+@pytest.mark.parametrize("price", ["NaN", "-1", "0", "Infinity", "not a price"])
+def test_an_unusable_price_is_never_stored(
+    price: str,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    answer = httpx.Response(
+        200,
+        json={"price": price, "as_of": "2026-01-01T00:00:00Z"},
+        request=httpx.Request("GET", "http://quotes-api"),
+    )
+    monkeypatch.setattr(httpx.Client, "get", lambda *_arguments, **_options: answer)
+    response = client.post("/events", json=new_event(symbol="SCHW"))
+    assert response.status_code == 201
+    assert response.json()["quote_price"] is None
+    assert "No quote was available" in caplog.text
+
+
+@pytest.mark.parametrize("limit", [0, 101])
+def test_storage_checks_its_own_limit(client: TestClient, limit: int) -> None:
+    # The web layer refuses this first. The database layer must not depend on that.
+    assert client.get("/events", params={"limit": limit}).status_code == 422
+    storage = object.__new__(EventStorage)
+    with pytest.raises(ValueError, match="limit must be"):
+        storage.latest(limit, None, is_test=False)

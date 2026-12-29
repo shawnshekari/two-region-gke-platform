@@ -25,7 +25,7 @@ from service_common.telemetry import configure_tracing
 
 from events_api.quotes_client import QuotesClient
 from events_api.settings import EventsSettings
-from events_api.storage import EventStorage
+from events_api.storage import MAXIMUM_EVENTS_PER_QUERY, EventStorage
 
 logger = logging.getLogger(__name__)
 
@@ -102,8 +102,10 @@ def create_application(settings: EventsSettings) -> FastAPI:
         # Events are stored without a quote when this one is unavailable.
         Dependency(
             "quotes-api",
+            # An address without a host is refused by Dependency when the service starts.
             settings.quotes_api_url.host or "",
-            settings.quotes_api_url.port or 80,
+            # Pydantic fills in the usual port of http and https.
+            settings.quotes_api_url.port or 0,
             required=False,
         ),
     ]
@@ -192,7 +194,7 @@ def create_application(settings: EventsSettings) -> FastAPI:
 
     @protected.get("/events")
     def list_events(
-        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        limit: Annotated[int, Query(ge=1, le=MAXIMUM_EVENTS_PER_QUERY)] = 20,
         event_type: Annotated[str | None, Query(pattern=EVENT_TYPE_PATTERN)] = None,
     ) -> list[Event]:
         # Customers see customer events, and the regression test sees only its own.

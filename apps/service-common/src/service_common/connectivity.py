@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass
 
+from service_common.checks import require
+
 logger = logging.getLogger(__name__)
 
 STEP_TIMEOUT_SECONDS = 5
@@ -31,6 +33,11 @@ class Dependency:
     # An optional last step, such as logging in. It raises an error if it fails.
     final_check: Callable[[], None] | None = None
 
+    def __post_init__(self) -> None:
+        require(bool(self.name), "a dependency needs a name")
+        require(bool(self.host), f"the dependency {self.name} needs a host")
+        require(1 <= self.port <= 65535, f"{self.name}: {self.port} is not a valid port")
+
 
 def _attempt(executor: ThreadPoolExecutor, step: Callable[[], object]) -> str | None:
     """Run one step once. Return the reason if it failed."""
@@ -45,6 +52,7 @@ def _attempt(executor: ThreadPoolExecutor, step: Callable[[], object]) -> str | 
 
 
 def _run_steps(dependency: Dependency, retry_window_seconds: float) -> bool:
+    """Test one dependency step by step, and stop at the first step that fails."""
     address = f"{dependency.host}:{dependency.port}"
     steps: list[tuple[str, Callable[[], object]]] = [
         ("name lookup", lambda: socket.getaddrinfo(dependency.host, dependency.port)),
@@ -106,7 +114,11 @@ def check_dependencies(
     dependencies: list[Dependency], retry_window_seconds: float
 ) -> dict[str, bool]:
     """Test every dependency at the same time and log one summary line."""
-    with ThreadPoolExecutor(max_workers=max(len(dependencies), 1)) as executor:
+    require(bool(dependencies), "there must be at least one dependency to check")
+    names = {dependency.name for dependency in dependencies}
+    require(len(names) == len(dependencies), "every dependency needs a different name")
+    require(retry_window_seconds >= 0, "retry_window_seconds must not be negative")
+    with ThreadPoolExecutor(max_workers=len(dependencies)) as executor:
         outcomes = list(
             executor.map(
                 lambda dependency: _run_steps(dependency, retry_window_seconds), dependencies
@@ -115,7 +127,9 @@ def check_dependencies(
     results = {
         dependency.name: outcome for dependency, outcome in zip(dependencies, outcomes, strict=True)
     }
-    summary = ", ".join(f"{name} {'ok' if ok else 'FAILED'}" for name, ok in results.items())
+    summary = ", ".join(
+        f"{name} {'ok' if passed else 'FAILED'}" for name, passed in results.items()
+    )
     level = logging.INFO if all(results.values()) else logging.WARNING
-    logger.log(level, "Startup checks finished: %s", summary or "no dependencies")
+    logger.log(level, "Startup checks finished: %s", summary)
     return results

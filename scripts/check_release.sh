@@ -9,6 +9,7 @@ readonly VERSION="$1"
 require_valid_version "${VERSION}"
 require_commands kubectl helm jq curl python3
 readonly REQUESTS_PER_SECOND="${REQUESTS_PER_SECOND:-50}"
+require_whole_number REQUESTS_PER_SECOND "${REQUESTS_PER_SECOND}" 1 500
 readonly SCRIPTS="${REPOSITORY_ROOT}/scripts"
 
 prepare_probe events-api

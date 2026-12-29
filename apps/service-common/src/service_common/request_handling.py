@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp
 
 from service_common.logging_setup import request_id_context, test_key_context
 from service_common.settings import CommonSettings
@@ -45,7 +46,7 @@ async def _read_limited_body(receive: Receive) -> list[Message] | None:
 class RequestHandlingMiddleware:
     """Adds identifying headers, writes one log line per request, and catches every error."""
 
-    def __init__(self, app: Any, settings: CommonSettings) -> None:
+    def __init__(self, app: ASGIApp, settings: CommonSettings) -> None:
         self._app = app
         self._test_key_sha256 = settings.test_key_sha256
         # These headers show which cluster and version answered. The failover and release
@@ -57,6 +58,7 @@ class RequestHandlingMiddleware:
         ]
 
     def _is_valid_test_key(self, supplied_key: str) -> bool:
+        """Compare fingerprints, because this service does not know the key itself."""
         fingerprint = hashlib.sha256(supplied_key.encode()).hexdigest()
         return bool(self._test_key_sha256) and secrets.compare_digest(
             fingerprint, self._test_key_sha256
@@ -69,7 +71,8 @@ class RequestHandlingMiddleware:
 
         headers = dict(scope["headers"])
         supplied_id = headers.get(b"x-request-id", b"").decode("latin-1")
-        request_id = supplied_id if SAFE_REQUEST_ID.fullmatch(supplied_id) else str(uuid.uuid4())
+        supplied_id_is_safe = SAFE_REQUEST_ID.fullmatch(supplied_id) is not None
+        request_id = supplied_id if supplied_id_is_safe else str(uuid.uuid4())
         context_token = request_id_context.set(request_id)
         supplied_test_key = headers.get(b"x-test-key", b"").decode("latin-1") or None
         test_key_is_valid = supplied_test_key is not None and self._is_valid_test_key(
@@ -104,6 +107,12 @@ class RequestHandlingMiddleware:
                 await response(scope, receive, identified_send)
 
         try:
+            if supplied_id and not supplied_id_is_safe:
+                # The ID itself is not logged, because it may contain anything.
+                logger.warning(
+                    "Replaced a request ID that was not 8 to 64 letters, digits and dashes",
+                    extra={"fields": {"supplied_length": len(supplied_id)}},
+                )
             if supplied_test_key is not None and not test_key_is_valid:
                 # Treating this as a customer request would mix test data with real data.
                 logger.warning(
@@ -116,6 +125,10 @@ class RequestHandlingMiddleware:
             if scope["method"] not in ("GET", "HEAD"):
                 limited_body = await _read_limited_body(receive)
                 if limited_body is None:
+                    logger.warning(
+                        "Rejected a request body that was too large",
+                        extra={"fields": {"maximum_bytes": MAXIMUM_BODY_BYTES}},
+                    )
                     await respond(413, "The request body is too large.")
                     return
                 body_messages.extend(limited_body)

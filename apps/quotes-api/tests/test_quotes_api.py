@@ -78,3 +78,10 @@ def test_load_endpoint_is_off_unless_enabled() -> None:
     enabled = make_client(load_endpoint_enabled=True)
     assert enabled.get("/load?seconds=0.01").status_code == 200
     assert enabled.get("/load?seconds=31").status_code == 422
+
+
+def test_a_price_needs_a_symbol_and_a_time_zone() -> None:
+    with pytest.raises(ValueError, match="symbol"):
+        price_at("", datetime.now(tz=UTC))
+    with pytest.raises(ValueError, match="time zone"):
+        price_at("SCHW", datetime(2026, 1, 1))  # noqa: DTZ001 - the mistake under test

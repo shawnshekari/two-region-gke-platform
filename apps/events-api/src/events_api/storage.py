@@ -9,8 +9,11 @@ from uuid import UUID
 from psycopg.rows import class_row, tuple_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
+from service_common.checks import require
 
 from events_api.settings import EventsSettings
+
+MAXIMUM_EVENTS_PER_QUERY = 100
 
 # The queries are fixed text. Values from callers are always passed separately, so they can
 # never change what a query does.
@@ -85,6 +88,7 @@ class EventStorage:
             connection.execute("SELECT 1 FROM events LIMIT 1")
 
     def find(self, event_id: UUID) -> StoredEvent | None:
+        """Return one event, or None if nothing has this ID."""
         with (
             self._pool.connection() as connection,
             connection.cursor(row_factory=class_row(StoredEvent)) as cursor,
@@ -102,6 +106,9 @@ class EventStorage:
         is_test: bool,
     ) -> StoredEvent | None:
         """Store an event. Return None if its ID is already in use."""
+        require(bool(event_type), "event_type must not be empty")
+        require(symbol is None or bool(symbol), "symbol must be None or not empty")
+        require(bool(cluster_name), "cluster_name must not be empty")
         quote_price, quote_as_of = quote or (None, None)
         with (
             self._pool.connection() as connection,
@@ -122,6 +129,11 @@ class EventStorage:
             ).fetchone()
 
     def latest(self, limit: int, event_type: str | None, is_test: bool) -> list[StoredEvent]:
+        """Return the newest customer events, or the newest test events."""
+        require(
+            1 <= limit <= MAXIMUM_EVENTS_PER_QUERY,
+            f"limit must be 1 to {MAXIMUM_EVENTS_PER_QUERY}, not {limit}",
+        )
         with (
             self._pool.connection() as connection,
             connection.cursor(row_factory=class_row(StoredEvent)) as cursor,
@@ -132,6 +144,7 @@ class EventStorage:
             ).fetchall()
 
     def count_by_type(self, is_test: bool) -> dict[str, int]:
+        """Count the customer events, or the test events, of each type."""
         with (
             self._pool.connection() as connection,
             connection.cursor(row_factory=tuple_row) as cursor,
