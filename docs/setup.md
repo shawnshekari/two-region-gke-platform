@@ -41,6 +41,26 @@ You need Terraform 1.9 or later, the gcloud command, and a project with billing 
    terraform apply foundation.tfplan
    ```
 
+5. Upload the images as the CI/CD account. Only that role may do it.
+
+   ```
+   gcloud auth print-access-token \
+     --impersonate-service-account=role-ci-cd@PROJECT_ID.iam.gserviceaccount.com |
+     podman login -u oauth2accesstoken --password-stdin us-docker.pkg.dev
+   podman push localhost/quotes-api:1.0.0 us-docker.pkg.dev/PROJECT_ID/applications/quotes-api:1.0.0
+   podman push localhost/events-api:1.0.0 us-docker.pkg.dev/PROJECT_ID/applications/events-api:1.0.0
+   ```
+
+6. Optional: test the log export before any cluster exists. Wait about five minutes after step 4,
+   because a new export does not pick up earlier lines.
+
+   ```
+   export KUBECONFIG=local/schwab-test.kubeconfig
+   kubectl -n apps logs -l app.kubernetes.io/name=quotes-api --tail=-1 |
+     scripts/send_sample_logs.py --project PROJECT_ID --application quotes-api
+   scripts/run_queries.sh PROJECT_ID
+   ```
+
 Terraform keeps its record of what it created (the state) in a file on this computer. That is
 enough for one person. A team would keep it in a Cloud Storage bucket with versioning, so that
 everyone shares one record and two people cannot change things at the same time.
