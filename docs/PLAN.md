@@ -465,7 +465,8 @@ Each phase ends with a check. Do not start the next phase until the check passes
    *Check:* `terraform fmt`, `validate`, `tflint`, a security scan and `plan` are clean. The
    session scripts pass their tests, which replace Google Cloud with stand-ins.
 5. **GCP sessions.** Each one needs Shawn's go-ahead.
-   - *Session A* proves that the platform can be created and completely removed.
+   - *Session A* proves that the platform can be created and completely removed. In between, about
+     40 minutes of generated traffic fill Google's own dashboards for the first screenshots.
    - *Session B* deploys the applications and captures the first evidence list.
    - *Session C* turns on the database standby and replica and captures the second list.
      The regional promotion runs last, because it permanently separates the replica from
@@ -483,6 +484,16 @@ Save everything in `docs/evidence/` with the date and the command that produced 
 
 **Before every session:** the first log lines of a new table can go missing. Send some traffic, wait
 ten minutes, and compare the row count with the source before capturing any evidence.
+
+**Session A: the first dashboards**
+- run `scripts/demo_traffic.py` for about 40 minutes. Every caption says that this traffic was
+  generated.
+- the two service targets with their error budgets. Take this one first, while all is well.
+- then release a version with a very small fault rate and roll it back, so that the budget visibly
+  drops. 99.95% allows only 50 errors in 100,000 requests, so skip this if more than a third of the
+  budget is already used.
+- the load balancer, both clusters, the database, Cloud Armor, and one trace through both services
+- no picture may show an email address, a billing account or a home address
 
 **Session B: the platform and releases**
 - first write the access and autoscaling checks for the cloud. `check_access.sh` and
