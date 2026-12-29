@@ -50,6 +50,8 @@ The Terraform takes its regions from a list, so adding one is mostly a settings 
 |---|---|---|
 | Shared VPC | Optional in the assignment, and it needs an organisation with several projects | When a central network team owns the network |
 | Anthos Service Mesh | Optional, and heavy for two services | When many services need mutual TLS or traffic splitting |
+| Internal load balancers | The applications call each other inside the same cluster, where a normal Kubernetes Service is enough and costs nothing | When a service outside the clusters has to call one of ours privately |
+| Managed Prometheus | Optional, and it charges for each measurement. Google's free metrics cover processor load, memory and restarts. | When the applications publish their own business metrics |
 | Backups of the clusters | They hold nothing that cannot be created again. Terraform and the Helm charts describe everything, and all data is in Cloud SQL, which has backups. Google looks after the cluster's own database (etcd). | When an application stores data inside a cluster. We would then use Backup for GKE. |
 | Backups of the images | The repository contains everything that is needed to build them again | When rebuilding an old version exactly becomes a requirement |
 

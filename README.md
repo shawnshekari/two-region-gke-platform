@@ -22,6 +22,9 @@ The diagram and the full request path are in [docs/architecture.md](docs/archite
 
 ## Where to find each deliverable
 
+**Reviewing with a checklist?** [docs/coverage.md](docs/coverage.md) goes through the assignment in its own
+order, and says for each item where it is and whether it was tested.
+
 | Deliverable | Location | Status |
 |---|---|---|
 | Working cluster with accessible endpoint | [docs/first-cloud-session.md](docs/first-cloud-session.md) | Done |
