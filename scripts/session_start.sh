@@ -91,18 +91,29 @@ prepare_clusters() {
   done < <(platform_terraform output -json clusters | jq --raw-output '.[] | "\(.name) \(.location) \(.role)"')
 }
 
+# Continues as soon as both applications answer through the public address. A new load balancer does
+# not start everywhere at once, so one good answer is not enough: five rounds in a row must be good.
 wait_for_public_address() {
-  local url certificate=() status="" attempt
+  local url certificate=() answers="" good_rounds=0 deadline=$((SECONDS + 1800)) path
   url="$(platform_terraform output -raw public_url)"
   [[ ! -f "${SESSION_FOLDER}/certificate.pem" ]] || certificate=(--cacert "${SESSION_FOLDER}/certificate.pem")
   log_info "Waiting for ${url}. A new global load balancer needs up to 15 minutes."
-  for attempt in $(seq 1 120); do
-    status="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}' \
-      ${certificate[@]+"${certificate[@]}"} "${url}/quote/SCHW" || true)"
-    [[ "${status}" != "200" ]] || return 0
-    sleep 10
+  while ((good_rounds < 5)); do
+    ((SECONDS < deadline)) || fail "${url} was not ready after 30 minutes. The last answers were: ${answers}"
+    answers=""
+    for path in /quote/SCHW /events; do
+      answers+="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code} ' \
+        ${certificate[@]+"${certificate[@]}"} "${url}${path}" || true)"
+    done
+    # events-api refuses a request without a key (401), which proves that the request reached it.
+    if [[ "${answers}" == "200 401 " ]]; then
+      good_rounds=$((good_rounds + 1))
+      sleep 1
+    else
+      good_rounds=0
+      sleep 10
+    fi
   done
-  fail "${url} did not answer after ${attempt} attempts. The last status was ${status}."
 }
 
 check_readiness

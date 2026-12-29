@@ -49,7 +49,15 @@ case "${name} $*" in
     echo '{"metadata":{"generation":1},"status":{"observedGeneration":1,"replicas":2,"updatedReplicas":2,"readyReplicas":2}}' ;;
   "helm "*" status traffic") exit 1 ;;
   "helm "*" list --short") echo traffic ;;
-  "curl "*) echo 200 ;;
+  "curl "*"/events") echo "401 " ;;
+  "curl "*)
+    # Works once and then fails twice, like a load balancer that has not started everywhere yet.
+    count="$(grep --count '^curl .*/quote/SCHW$' "${CALLS}")"
+    if [[ -f "${SITUATION}/address-starts-slowly" && ("${count}" -eq 2 || "${count}" -eq 3) ]]; then
+      echo "502 "
+    else
+      echo "200 "
+    fi ;;
 esac
 STANDIN
 chmod +x "${WORK}/bin/stand-in"
@@ -110,6 +118,13 @@ check "the secondary cluster is installed before the primary" \
   in_order 'helm --kube-context apps-us-east1 .*install' 'helm --kube-context apps-us-central1 .*install traffic'
 check "images are chosen by their digest" called 'image.digest=sha256:0+1 '
 check "the timer exists" test -e "${TIMER}"
+
+scenario "The public address works, fails again, and then stays up"
+touch "${SITUATION}/address-starts-slowly"
+APPROVED_PROJECT=test-project expect success session_start.sh 1.0.0
+check "it waits for five good rounds in a row" \
+  test "$(grep --count '^curl .*/quote/SCHW$' "${CALLS}")" -eq 8
+check "the regression test comes after the wait" in_order '^curl ' '^check_regression.sh'
 
 scenario "A normal session ends"
 expect success session_stop.sh
