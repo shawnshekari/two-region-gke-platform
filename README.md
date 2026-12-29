@@ -76,13 +76,18 @@ time. Our one session cost about $2.
 | Google's gateway controller stopped once, and we do not know why | Watch it with an alert, and open a case with Google |
 | Releases still start from an engineer's computer | Deploy from GitHub, without stored keys |
 
-**Rollout**
+**Rollout: about four weeks.** Building is no longer the slow part. The first session went from an empty
+project to live test traffic in under an hour. The time goes into proving that the platform is safe, so each step
+ends with a result and not with a date.
 
-| Time | Goal |
-|---|---|
-| First 30 days | Production settings, a real domain name, automatic deployment, and responses within the target |
-| 60 days | Failover, database recovery and a bad release practised with the runbooks. An on-call rota exists. |
-| 90 days | Customer traffic moves over in steps, as long as the error budget allows it |
+| Step | About | Done when |
+|---|---|---|
+| 1. Make it ready for production | Week 1 | The production settings, a real domain name and automatic deployment work, and responses are within the target |
+| 2. Break it on purpose | Week 2 | Failover, database recovery and a bad release have been practised with the runbooks, and the recovery times are measured |
+| 3. Move customers over | Weeks 3 and 4 | Traffic has gone from 1% to 10%, 50% and 100%, and each step stayed within the error budget for a few days |
+
+The weeks are a proposal. They do not include the company's own security review and change approvals, which may
+take longer than the technical work.
 
 ## Architecture
 

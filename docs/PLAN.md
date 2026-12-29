@@ -565,7 +565,8 @@ analysis. This was the plan:
 - recovery time, recovery point and availability targets
 - who owns what across Dev, Ops, SRE and CI/CD
 - the top five risks and what we would do about each
-- a phased rollout: first 30, 60 and 90 days
+- a phased rollout of about four weeks, where each step ends with a result (Shawn found the first draft
+  of 30, 60 and 90 days far too slow)
 
 ## Submission checklist (phase 7)
 
